@@ -11,12 +11,15 @@ import weeks_4_6
 import weeks_7_9
 import week_10
 import week_11
+import week_12
+from lab_sample import EXERCISES as SAMPLE_EXERCISES
 
 QUESTIONS = {}
 COURSE = []
 LESSON_FILES = {
     'w11-5': {'data.csv': week_11.DATA_FILES['data.csv']},
     'w11-6': {'GDP.csv': week_11.GDP_FILES['GDP.csv']},
+    **week_12.LESSON_FILES,
 }
 
 
@@ -34,16 +37,23 @@ def prepare(spec):
     return cases
 
 
-def outline(spec):
+def outline(spec, language='zh'):
     nodes = list(ast.walk(ast.parse(spec['code'])))
     calls = list(dict.fromkeys(ast.unparse(node.func) for node in nodes if isinstance(node, ast.Call)))
-    structures = [label for cls, label in [
-        (ast.ClassDef, '定义类并初始化对象'), (ast.While, '维护循环状态'),
-        (ast.For, '逐项遍历'), (ast.If, '检查分支及边界'), (ast.Try, '处理可能出现的异常'),
-        (ast.With, '打开数据文件'), (ast.ListComp, '筛选或转换序列'),
+    structures = [en if language == 'en' else zh for cls, zh, en in [
+        (ast.ClassDef, '定义类并初始化对象', 'Define the class and initialize its objects'),
+        (ast.While, '维护循环状态', 'Update the loop state'),
+        (ast.For, '逐项遍历', 'Process each item'),
+        (ast.If, '检查分支及边界', 'Check branches and boundary cases'),
+        (ast.Try, '处理可能出现的异常', 'Handle expected exceptions'),
+        (ast.With, '打开数据文件', 'Open the data file'),
+        (ast.ListComp, '筛选或转换序列', 'Filter or transform the sequence'),
     ] if any(isinstance(node, cls) for node in nodes)]
     if calls:
-        structures.append('可参考的调用：' + '、'.join(calls[:5]))
+        structures.append(('Useful calls: ' + ', '.join(calls[:5])) if language == 'en'
+                          else '可参考的调用：' + '、'.join(calls[:5]))
+    if language == 'en':
+        return ' → '.join(structures) or 'Work through the sample by hand, then turn the calculation into an expression.'
     return ' → '.join(structures) or '拆开算式，先用样例手算各个中间值，再写成表达式。'
 
 
@@ -103,6 +113,7 @@ def build_question(identifier, week, topic, title, mode, spec, *, core=False, ex
     QUESTIONS[identifier] = {
         **question, 'cases': cases, 'all_files': spec['files'], 'preserve': preserve,
         'hints': [guide or '先列出输入、目标输出和一个容易漏掉的边界。', outline(spec)],
+        'english_outline': outline(spec, 'en'),
         'solution': code,
     }
     return question
@@ -149,3 +160,12 @@ MOCK_EXAM = [
     build_question(f'mock-{week}', week, '', title, '独立编写', spec, exam='mock')
     for week, title, spec in MOCK
 ]
+
+SAMPLE_TOPICS = {'Q1': 'w8-1', 'Q2': 'w9-4', 'Q3': 'w9-2', 'Q4': 'w10-2'}
+LAB_SAMPLE = []
+for number, title, spec in SAMPLE_EXERCISES:
+    group, _, _ = number.partition('.')
+    topic = SAMPLE_TOPICS[group]
+    identifier = f'lab-sample-{number.lower().replace("–", "-")}'
+    LAB_SAMPLE.append(build_question(identifier, int(topic[1:].split('-')[0]), topic, title,
+                                     '独立编写', spec, exam='lab-sample', guide=title))

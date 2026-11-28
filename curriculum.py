@@ -13,6 +13,7 @@ WEEKS = [
     ('NumPy', '数组、索引、广播、统计、筛选与文件读取'),
     ('Pandas', 'Series、DataFrame、表格读取、清洗与分组统计'),
     ('Matplotlib', '折线、图例、类别图、直方图、散点图与子图'),
+    ('scikit-learn', '数据预处理、决策树、逻辑回归、分类评估与线性回归'),
 ]
 
 PPT_SOURCES = {
@@ -20,6 +21,7 @@ PPT_SOURCES = {
     9: 'IS5312 week 9_Le-1.pptx',
     10: 'IS5312 week 10_Le.pptx',
     11: 'IS5312 week 11_Le.pptx、Week 11 Notebook',
+    12: 'IS5312 Week 12.pptx / Week 12 Notebook',
 }
 
 TOPICS = {week: [] for week in range(1, len(WEEKS) + 1)}

@@ -1,6 +1,7 @@
 """Web adaptations of the local IS5312 assignment handouts."""
 from assignment_materials import DOWNLOADS
 from curriculum import F, WEEKS
+from week_12 import bilingual
 
 EXERCISES = {week: [] for week in range(1, len(WEEKS) + 1)}
 
@@ -149,3 +150,23 @@ A(11,'Q2a','IQR 标记离群值','原题使用 exercise.csv，本练习使用上
 A(11,'Q2b','用清洗后均值填补缺失','用 Q2a 的 IQR 规则处理 Pulse、Maxpulse、Calories，然后用各列清洗后的均值填补该列缺失值。输入保证各列有有效值。返回处理后最后一行的这三列，保留四位小数。',
   'path',clean_setup + 'return clean.fillna(clean.mean()).iloc[-1].round(4).tolist()',
   clean_cases,'先标记离群值，再计算用于填补的均值。',files=clean_files)
+
+movie_source = DOWNLOADS.get('12/movie.csv')
+movie_sample = 'Movie,Genre,Rating,Votes\nA,Drama,8,3\nB,Comedy,4,2\nA,Drama,6,7\n'
+movie_files = {'movie.csv': movie_source.read_text(encoding='utf-8-sig') if movie_source else movie_sample,
+               'movie-check.csv': 'Movie,Genre,Rating,Votes\nX,Action,3,1\nX,Drama,5,2\nY,Comedy,6,1\n'}
+
+bilingual('Q1 · 电影评分与人气', 'Q1 · Movie ratings and popularity')
+A(12,'Q1','电影评分与人气',
+  bilingual('用 Movie 分组求评分均值与票数总和。计算人气分 = 均值 × ln(票数总和)。最后选择 Movie、Genre、均分、总票数、人气分这五列并去重，保持首次出现顺序。返回二维列表，均分和人气分保留六位。每部电影的总票数为正。',
+            'Group by Movie to compute the mean rating and total votes. The popularity score is the mean rating times ln(total votes). Select Movie, Genre, mean rating, total votes, and popularity score. Drop duplicate rows in first-appearance order. Return a nested list, with the mean and popularity rounded to six decimals. Each movie has a positive vote total.'),
+  'path',
+  'import numpy as np\nimport pandas as pd\ndf = pd.read_csv(path)\ngroups = df.groupby("Movie")\ndf["average"] = groups["Rating"].transform("mean")\ndf["total"] = groups["Votes"].transform("sum")\ndf["popularity"] = df["average"] * np.log(df["total"])\nresult = df[["Movie","Genre","average","total","popularity"]].drop_duplicates()\nreturn result.round({"average":6,"popularity":6}).values.tolist()',
+  [('movie.csv',),('movie-check.csv',)],
+  bilingual('先在原数据上计算分组指标，最终投影到五列后再去重。','Compute the group statistics on the original rows, then select the five output columns before dropping duplicates.'),files=movie_files)
+bilingual('Q2 · NumPy 按优先级替换', 'Q2 · NumPy replacements in priority order')
+A(12,'Q2','NumPy 按优先级替换',
+  bilingual('将整数列表转为 NumPy 数组。用循环逐项处理：5 的倍数改为 0，其他大于 50 的数改为 -1。返回修改后元素的和。','Convert the integers to a NumPy array. Use a loop: replace multiples of 5 with 0 and other values greater than 50 with -1. Return the sum of the modified values.'),
+  'values','import numpy as np\na = np.array(values,dtype=int)\nfor i in range(len(a)):\n    if a[i] % 5 == 0:\n        a[i] = 0\n    elif a[i] > 50:\n        a[i] = -1\nreturn int(a.sum())',
+  [([15,22,30,47,55,61,72,88,91,100],),([50,51,55,-10],),([],)],
+  bilingual('先判断能否被 5 整除，再用 elif 判断是否大于 50。','Check divisibility by five first, then use elif for values above 50.'))

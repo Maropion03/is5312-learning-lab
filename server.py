@@ -6,12 +6,15 @@ import json
 from pathlib import Path
 import subprocess
 import sys
-from urllib.parse import quote, unquote, urlsplit
+from urllib.parse import parse_qs, quote, unquote, urlsplit
 
-from assignment_materials import DOWNLOADS
-from bank import COURSE, LESSON_FILES, MOCK_EXAM, QUESTIONS
+from assignment_materials import DOWNLOADS, SAMPLE_FILES
+from bank import COURSE, LAB_SAMPLE, LESSON_FILES, MOCK_EXAM, QUESTIONS
+from localization import localize, translate
 
 ROOT = Path(__file__).resolve().parent
+COURSE_PAYLOAD = {'weeks': COURSE, 'mock': MOCK_EXAM, 'lab_sample': LAB_SAMPLE, 'lab_sample_files': SAMPLE_FILES}
+ENGLISH_COURSE = localize(COURSE_PAYLOAD, 'en')
 
 
 def run_python(code, kind, cases, files, preserve=False, *, include_chart=False):
@@ -30,6 +33,9 @@ def run_python(code, kind, cases, files, preserve=False, *, include_chart=False)
 
 
 class Handler(SimpleHTTPRequestHandler):
+    def language(self):
+        return parse_qs(urlsplit(self.path).query).get('lang', ['zh'])[0]
+
     def reply(self, value, status=200):
         data = json.dumps(value, ensure_ascii=False).encode()
         self.send_response(status)
@@ -42,7 +48,8 @@ class Handler(SimpleHTTPRequestHandler):
     def do_GET(self):
         path = urlsplit(self.path).path
         if path == '/api/course':
-            return self.reply({'weeks': COURSE, 'mock': MOCK_EXAM, 'python': sys.version.split()[0]})
+            course = ENGLISH_COURSE if self.language() == 'en' else COURSE_PAYLOAD
+            return self.reply({**course, 'python': sys.version.split()[0]})
         if path.startswith('/assignments/'):
             source = DOWNLOADS.get(unquote(path.removeprefix('/assignments/')))
             if source is None or not source.is_file():
@@ -67,10 +74,11 @@ class Handler(SimpleHTTPRequestHandler):
         return super().do_GET()
 
     def do_POST(self):
+        lang = self.language()
         host = self.headers.get('Host')
         origin = self.headers.get('Origin')
         if self.headers.get_content_type() != 'application/json' or (origin and origin != f'http://{host}') or host not in self.server.allowed_hosts:
-            return self.reply({'error': '请从本地学习网页发起请求。'}, 403)
+            return self.reply({'error': translate('请从本地学习网页发起请求。', lang)}, 403)
         action = urlsplit(self.path).path.removeprefix('/api/')
         if action not in {'run', 'grade', 'hint', 'finish'}:
             return self.send_error(404)
@@ -79,18 +87,21 @@ class Handler(SimpleHTTPRequestHandler):
         if action == 'finish':
             exam_id = request['exam']
             questions = [item for item in QUESTIONS.values() if item['exam'] and item['exam'] == exam_id]
-            return self.reply({item['id']: {'solution': item['solution'], 'explanation': item['hints'][0]} for item in questions})
+            return self.reply({item['id']: {'solution': item['solution'], 'explanation': translate(item['hints'][0], lang)} for item in questions})
         if action == 'hint':
             if not question or question['exam']:
-                return self.reply({'error':'周测和模拟交卷后查看解析。'}, 403)
+                return self.reply({'error': translate('周测和模拟交卷后查看解析。', lang)}, 403)
             level = request['level']
-            return self.reply({'text': [*question['hints'], question['solution']][level]})
+            approach, steps = question['hints']
+            if lang == 'en':
+                approach, steps = translate(approach, lang), question['english_outline']
+            return self.reply({'text': [approach, steps, question['solution']][level]})
         if action == 'run':
             if not question:
                 files = LESSON_FILES.get(request.get('lesson_id'), {})
                 results = run_python(request['code'], 'script', [{'args': [request.get('input', '')]}], files, include_chart=True)
             elif question['mode'] == '预测输出':
-                return self.reply({'error': '先提交你预测的结果，再验证。'}, 400)
+                return self.reply({'error': translate('先提交你预测的结果，再验证。', lang)}, 400)
             else:
                 cases = question['cases'][:1]
                 stdin = request.get('input', question['input'])
@@ -100,9 +111,9 @@ class Handler(SimpleHTTPRequestHandler):
                                  [{'args': [stdin]}])
                 files = question['all_files'] if question['mode'] == '调试' else question['files']
                 results = run_python(request['code'], question['kind'], cases, files, question['preserve'], include_chart=True)
-            return self.reply(results[0])
+            return self.reply(localize(results[0], lang))
         if not question:
-            return self.reply({'error': '题目不存在。'}, 404)
+            return self.reply({'error': translate('题目不存在。', lang)}, 404)
         cases = question['cases']
         if question['mode'] == '预测输出':
             guess = request['answer'].replace('\r\n', '\n').rstrip('\n')
@@ -113,7 +124,7 @@ class Handler(SimpleHTTPRequestHandler):
         failure = next(({'number': index, **item} for index, item in enumerate(results, 1) if not item['passed']), None)
         if question['exam'] and not request.get('review') and failure:
             failure = {'error': failure['error']}
-        return self.reply({'passed': passed, 'total': len(cases), 'failure': failure})
+        return self.reply({'passed': passed, 'total': len(cases), 'failure': localize(failure, lang)})
 
 
 if __name__ == '__main__':

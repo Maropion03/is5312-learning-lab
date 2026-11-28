@@ -1,14 +1,16 @@
 """Verify every reference and that incomplete/debug starter code needs editing."""
-from bank import COURSE, LESSON_FILES, MOCK_EXAM, QUESTIONS
+from bank import COURSE, LAB_SAMPLE, LESSON_FILES, MOCK_EXAM, QUESTIONS
 from lesson_notes import NOTES
+from localization import localize
 from runner import run
 
-assert len(COURSE) == 11 and len(MOCK_EXAM) == 9 and len(QUESTIONS) == 416
-assert len(NOTES) == 66
-assert [len(week['assignments']) for week in COURSE] == [0, 2, 6, 2, 5, 1, 2, 4, 2, 4, 5]
+assert len(COURSE) == 12 and len(MOCK_EXAM) == 9 and len(QUESTIONS) == 468
+assert len(LAB_SAMPLE) == 20 and all(q['exam'] == 'lab-sample' for q in LAB_SAMPLE)
+assert len(NOTES) == 72
+assert [len(week['assignments']) for week in COURSE] == [0, 2, 6, 2, 5, 1, 2, 4, 2, 4, 5, 2]
 for week in COURSE:
     assert len(week['lessons']) == 6
-    assert len(week['practice']) == 28 and len(week['exam']) == 6
+    assert len(week['practice']) == (24 if week['week'] == 12 else 28) and len(week['exam']) == 6
     assert sum(question['core'] for question in week['practice'] + week['exam']) == 14
     for lesson in week['lessons']:
         source = lesson['code'].splitlines()
@@ -45,6 +47,9 @@ known_values = {
     'w2-assignment-q2': '[387880.28, 0.4]',
     'w8-assignment-q2': '[10, 1512, 693, 8]',
     'w10-assignment-q1': '[[0, 0, 0, 0, 1], [0, 0, 1, 0, 0], [0, 0, 0, 1, 0], [0, 0, 1, 0, 0], [0, 1, 0, 0, 0], [1, 0, 0, 0, 0]]',
+    'w12-assignment-q2': '65',
+    'lab-sample-q2.1': '[5, 10]',
+    'lab-sample-q4.7': "['Pikacu', 'Droganite', 'Lucoria', 'None', 'Pikacu']",
 }
 for question, expected in known_values.items():
     assert QUESTIONS[question]['cases'][0]['label'] == expected
@@ -56,7 +61,10 @@ assert [(sample['stdin'], sample['expected']) for sample in first_practice['samp
 assert len(first_practice['cases']) == 3
 assert QUESTIONS['w11-assignment-q1a']['cases'][1]['expected'] == {'dict': [['Aces', 750.0], ['Bears', 300.0]]}
 assert QUESTIONS['w11-assignment-q2a']['cases'][1]['expected'] == [2, 1, 1]
-gdp_lesson = COURSE[-1]['lessons'][-1]
+assert QUESTIONS['lab-sample-q3.2']['cases'][1]['expected'] == ['North']
+assert QUESTIONS['lab-sample-q4.9']['cases'][1]['expected'] == [24]
+assert localize(LAB_SAMPLE, 'en')[0]['title'] == 'Q1.1 · NewsArticle and publication decision'
+gdp_lesson = COURSE[10]['lessons'][-1]
 chart_run = run(dict(code=gdp_lesson['code'], kind='script', cases=[{'args': []}],
                      files=LESSON_FILES[gdp_lesson['id']], preserve=False, include_chart=True))[0]
 assert not chart_run['error'] and chart_run['chart'].startswith('iVBORw0KGgo')

@@ -1634,6 +1634,7 @@ input[type="file"]::file-selector-button:hover {
 @media (max-width: 550px) {
   .header { height: auto; min-height: 64px; grid-template-columns: 1fr auto; padding: 10px 12px 9px; }
   .top-nav { grid-row: 2; grid-column: span 2; width: 100%; justify-content: space-between; }
+  html[lang="en"] .top-nav button { padding-inline: 6px; }
   .utility { grid-row: 1; grid-column: 2; }
   .desk { display: block; }
   .sidebar { padding: 10px 12px; border-right: 0; border-bottom: 1px solid var(--line); }
