@@ -11,6 +11,7 @@ from urllib.parse import parse_qs, quote, unquote, urlsplit
 from assignment_materials import DOWNLOADS, SAMPLE_FILES
 from bank import COURSE, LAB_SAMPLE, LESSON_FILES, MOCK_EXAM, QUESTIONS
 from localization import localize, translate
+from teacher_solutions import teacher_hint
 
 ROOT = Path(__file__).resolve().parent
 COURSE_PAYLOAD = {'weeks': COURSE, 'mock': MOCK_EXAM, 'lab_sample': LAB_SAMPLE, 'lab_sample_files': SAMPLE_FILES}
@@ -92,6 +93,10 @@ class Handler(SimpleHTTPRequestHandler):
             if not question or question['exam']:
                 return self.reply({'error': translate('周测和模拟交卷后查看解析。', lang)}, 403)
             level = request['level']
+            if question['mode'] == '课后作业' and level == 2:
+                return self.reply(teacher_hint(question['id'], lang))
+            if question['mode'] == '课后作业' and level == 3:
+                return self.reply({'text': question['solution']})
             approach, steps = question['hints']
             if lang == 'en':
                 approach, steps = translate(approach, lang), question['english_outline']

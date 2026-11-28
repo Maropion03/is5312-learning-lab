@@ -12,13 +12,13 @@ def A(week, number, title, prompt, parameters, body, cases, hint, **kwargs):
 
 
 A(2,'Q1','秒数换算','给定非负整数总秒数，返回 [小时, 剩余分钟, 剩余秒]。小时数可以超过 24。',
-  'seconds','return [seconds // 3600, seconds % 3600 // 60, seconds % 60]',
+  'seconds','hours = seconds // 3600\nremaining_seconds = seconds % 3600\nminutes = remaining_seconds // 60\nseconds = remaining_seconds % 60\nreturn [hours, minutes, seconds]',
   [(125,),(0,),(3661,),(86400,)],'用整除取整，再用取余保留尚未转换的部分。')
 A(2,'Q2','MPF 年金未来值','自己和雇主每人每月末供款 3000 港元，初始余额为 0，共 60 个月。输入小数形式的年收益率（如 0.03），月收益率是其 1/12。返回 [港元金额保留两位, 百万港元金额保留一位]，两项均从未舍入的余额计算。',
   'annual_rate','balance = 0\nfor _ in range(60):\n    balance = balance * (1 + annual_rate / 12) + 6000\nreturn [round(balance, 2), round(balance / 1_000_000, 1)]',
   [(0.03,),(0,),(0.06,),(-0.02,)],'月末供款从下个月才开始计息。验证零收益率时的公式。')
 A(3,'Ex1','折扣码与最低价','有折扣码时打八折，打折后的最低价为 5。没有折扣码时原价不变。has_code 为布尔值，返回两位小数的最终价格。',
-  'price, has_code','return round(max(5, price * .8) if has_code else price, 2)',
+  'price, has_code','if has_code:\n    discounted_price = price * 0.80\n    if discounted_price < 5:\n        discounted_price = 5\n    return round(discounted_price, 2)\nelse:\n    return round(price, 2)',
   [(10,True),(4,True),(4,False),(6.25,True)],'最低价约束只在折扣分支使用。')
 A(3,'Ex2','判断指定答案','按原题设置，接受 Thomas Edison 或 Nikola Tesla。忽略首尾空白和大小写，返回是否命中指定答案。',
   'answer','return answer.strip().lower() in ("thomas edison", "nikola tesla")',
@@ -30,19 +30,19 @@ A(3,'Ex4','元音或辅音','输入单个英文字母时，返回 "vowel" 或 "c
   'text','letter = text.lower()\nif len(letter) != 1 or not "a" <= letter <= "z":\n    return "error"\nreturn "vowel" if letter in "aeiou" else "consonant"',
   [('U',),('Z',),('12',),('aa',),('',)],'先检查输入长度和字母范围，再判断元音。')
 A(3,'Ex5','倒三角星号','给定 1 到 7 的高度，返回每一行的字符串列表。第 1 行有 2×height−1 个星号，后续每行少两个，最后为一个星号，不加前导空格。',
-  'height','return ["*" * (2 * row - 1) for row in range(height, 0, -1)]',
+  'height','rows = []\nfor i in range(height, 0, -1):\n    rows.append("*" * (2 * i - 1))\nreturn rows',
   [(5,),(1,),(7,)],'用递减的 range 产生各行对应的高度。')
 A(3,'Ex6','月份缩写','给定英文月份名称列表，按输入顺序返回每个名称的前三个字符。',
   'months','return [month[:3] for month in months]',
   [(['January','February','March'],),([],),(['September','May','December'],)],'用切片取前三个字符。')
 A(4,'Q1.2','从列表筛质数','给定已按升序排列的正整数列表，返回其中的质数列表。1 不属于质数。',
-  'numbers','return [n for n in numbers if n > 1 and all(n % d for d in range(2, n))]',
-  [([1,2,4,7,12,13,20,22,26,30,32,38,39,41,44],),([1,4,9],),([],),([2,3,5],)],'逐项检查能否被 2 到 n−1 的整数整除。')
+  'numbers','prime_num = []\nfor num in numbers:\n    if num > 1:\n        for i in range(2, num):\n            if num % i == 0:\n                break\n        else:\n            prime_num.append(num)\nreturn prime_num',
+  [([1,2,4,7,12,13,20,22,26,30,32,38,39,41,44],),([1,4,9],),([],),([2,3,5],),([1,4,7,9],)],'逐项检查能否被 2 到 n−1 的整数整除。')
 A(4,'Q1.3','从列表筛合数','给定已按升序排列的正整数列表，用 continue 跳过 1 和质数，返回剩下的合数。这里采用数学定义，1 既不是质数也不是合数。',
   'numbers','result = []\nfor n in numbers:\n    if n == 1 or all(n % d for d in range(2, n)):\n        continue\n    result.append(n)\nreturn result',
   [([1,2,4,7,12,13,20,22,26,30,32,38,39,41,44],),([1,2],),([],),([4,6,9],)],'先排除 1，再排除没有非平凡因子的整数。')
 A(5,'Ex1','统计元音与辅音','统计英文字符串里的元音和辅音，忽略大小写、空格、数字与标点。返回 [元音数, 辅音数]。',
-  'text','letters = [c for c in text.lower() if "a" <= c <= "z"]\nvowels = sum(c in "aeiou" for c in letters)\nreturn [vowels, len(letters) - vowels]',
+  'text','vowels = 0\nconsonants = 0\nfor char in text.lower():\n    if "a" <= char <= "z":\n        if char in "aeiou":\n            vowels += 1\n        else:\n            consonants += 1\nreturn [vowels, consonants]',
   [('Hello World',),('AEI! 2',),('',),('rhythm',)],'先筛出英文字母，再区分元音和辅音。')
 A(5,'Ex2','计算阶乘','给定非负整数 n，返回 n!。约定 0! 等于 1。',
   'n','result = 1\nfor value in range(2, n + 1):\n    result *= value\nreturn result',
@@ -54,7 +54,7 @@ A(5,'Ex4','查分与汇总','给定姓名到成绩的非空字典和其中一个
   'scores, name','values = list(scores.values())\nreturn [scores[name], values, round(sum(values) / len(values), 2), min(values)]',
   [({'Emily':94,'Sophia':92,'Olivia':99},'Emily'),({'Amy':10},'Amy'),({'Y':100,'X':90},'X')],'用键查个人成绩，用 values() 取得汇总所需的分数。')
 A(5,'Ex5','嵌套字典成绩','每名学生对应一个只有一门课程的字典。按学生插入顺序取成绩，返回 [成绩列表, 平均分, 最低分]，平均分保留两位。输入至少有一名学生。',
-  'scores','values = [next(iter(courses.values())) for courses in scores.values()]\nreturn [values, round(sum(values) / len(values), 2), min(values)]',
+  'scores','values = []\nfor courses in scores.values():\n    for score in courses.values():\n        values.append(score)\nreturn [values, round(sum(values) / len(values), 2), min(values)]',
   [({'Wenjia':{'BISA':97},'Joyce':{'BISB':95},'Wingyan':{'BDA':99}},),({'X':{'A':0}},)],'外层遍历学生，内层取该学生的课程成绩。')
 
 A(6,'Q1','学生成绩管理系统','用嵌套字典维护成绩。commands 的每项是一条指令。add 姓名 课程 分数 新增或覆盖成绩；delete 姓名 课程 删除，找不到时忽略；query 姓名 把该学生平均分保留两位加入结果列表，无成绩时加入 None；show 把当时的所有成绩按姓名排序，以 [[姓名, 课程成绩字典], ...] 的形式加入结果；读到 exit 立即结束。返回 query 与 show 的结果列表，历史快照应保持原样。',
@@ -63,22 +63,22 @@ A(6,'Q1','学生成绩管理系统','用嵌套字典维护成绩。commands 的�
    (['query Unknown','delete Unknown PY','add Zoe PY 0','delete Zoe PY','query Zoe','exit','show'],),
    (['add Ada PY 55','show','add Ada PY 95','query Ada','exit'],)],'先写单条指令处理，再检查 show 是否保存副本，以及删除最后一门课后查询的分母。')
 A(7,'Q1','递归反转并大写元音','递归反转输入字符串，同时大写每个英文字母元音，其他字符原样保留。按原题限制，避免用整体反转、整体大写等方式一步完成。',
-  'text','if not text:\n    return ""\nchar = text[-1]\nvowel_map = dict(zip("aeiou", "AEIOU"))\nreturn vowel_map.get(char, char) + solve(text[:-1])',
+  'text','def reverse_and_capitalize_vowels(s):\n    vowels = "aeiouAEIOU"\n    if len(s) == 0:\n        return ""\n    last_char = s[-1]\n    if last_char in vowels:\n        last_char = last_char.upper()\n    return last_char + reverse_and_capitalize_vowels(s[:-1])\nreturn reverse_and_capitalize_vowels(text)',
   [('IS5312 is the best class in CityU',),('',),('Abc !eu',),('xyz',)],'先处理最后一字符，再递归处理剩余前缀。空字符串是停止条件。')
 A(7,'Q2','词长频次排序','按空白拆分句子，重复出现的单词每次都计数。按词长计数，返回 [[词长, 次数], ...]。次数降序，同频按该词长首次出现的先后排序。这里采用参考解答的统计口径。',
   'sentence','counts = {}\nfor word in sentence.split():\n    n = len(word)\n    counts[n] = counts.get(n, 0) + 1\nreturn [list(row) for row in sorted(counts.items(), key=lambda row: row[1], reverse=True)]',
   [('I will become Python master after taking this class',),('aa b aa c d',),('',),('a bb ccc',)],'字典保留词长首次出现顺序；按次数稳定排序。')
 A(8,'Q1','map 转换与求和','用 map 对整数列表逐项转换，偶数乘 2，奇数乘 3，再用单独的函数求和。返回 [转换后列表, 总和]。',
-  'numbers','def modify_number(n):\n    return n * (2 if n % 2 == 0 else 3)\ndef sum_numbers(values):\n    return sum(values)\nmodified = list(map(modify_number, numbers))\nreturn [modified, sum_numbers(modified)]',
+  'numbers','def modify_number(num):\n    if num % 2 == 0:\n        return num * 2\n    else:\n        return num * 3\ndef sum_numbers(values):\n    total = 0\n    for num in values:\n        total += num\n    return total\nmodified = list(map(modify_number, numbers))\nreturn [modified, sum_numbers(modified)]',
   [([10,25,34,47,52,63,71,88],),([],),([-3,-2,0,1],)],'先测试单个数，再用 map 应用到整列。')
 A(8,'Q2','zip 配对与处理','用 zip 配对三组整数，按最短列表停止。每组和严格大于 20 时算乘积，否则取最大值。返回处理结果列表。',
-  'first, second, third','from math import prod\nreturn [prod(row) if sum(row) > 20 else max(row) for row in zip(first, second, third)]',
+  'first, second, third','def process_tuple(tup):\n    if sum(tup) > 20:\n        product = 1\n        for num in tup:\n            product *= num\n        return product\n    else:\n        return max(tup)\nresults = []\nfor tup in zip(first, second, third):\n    results.append(process_tuple(tup))\nreturn results',
   [([5,12,9,8],[10,14,7,2,6],[4,9,11,3]),([10],[9],[1]),([],[1],[2])],'先拿到三元组，再用总和选择操作。')
 A(8,'Q3','筛出反转后仍为质数的数','使用参考解答的口径。输入整数列表，返回本身及数位反转后都是质数的元素，保持原顺序，重复项保留。原题称其为 palindromic primes，但参考解答也接受 13（反转为 31）。',
-  'numbers','from math import isqrt\ndef is_prime(n):\n    return n > 1 and all(n % d for d in range(2, isqrt(n) + 1))\nreturn list(filter(lambda n: is_prime(int(str(n)[::-1])), filter(is_prime, numbers)))',
+  'numbers','def is_prime(n):\n    if n <= 1:\n        return False\n    for i in range(2, int(n ** 0.5) + 1):\n        if n % i == 0:\n            return False\n    return True\ndef is_palindromic_prime(n):\n    reverse_n = int(str(n)[::-1])\n    return is_prime(n) and is_prime(reverse_n)\nprime_numbers = filter(is_prime, numbers)\nreturn list(filter(is_palindromic_prime, prime_numbers))',
   [([101,131,151,181,191,202,232,252,272,292],),([13,23,31,1,2,-7,13],),([],)],'先筛质数，只对剩下的正整数反转数位并二次检查。')
 A(8,'Q4','按键转换字典值','给定非空的 [整数键, 值] 对列表，键唯一。先建立字典，逐项原地更新：偶数键的值平方，奇数键的值立方。返回 [转换后字典, 最大值]。',
-  'pairs','values = dict(pairs)\nfor key in values:\n    values[key] **= 2 if key % 2 == 0 else 3\nreturn [values, max(values.values())]',
+  'pairs','def transform_values(d):\n    for key in d:\n        if key % 2 == 0:\n            d[key] = d[key] ** 2\n        else:\n            d[key] = d[key] ** 3\n    return d\ndef find_max_value(d):\n    max_value = float("-inf")\n    for value in d.values():\n        if value > max_value:\n            max_value = value\n    return max_value\ntransformed = transform_values(dict(pairs))\nreturn [transformed, find_max_value(transformed)]',
   [([[1,10],[2,20],[3,30],[4,40],[5,50]],),([[1,-3],[2,-2]],),([[5,-2]],)],'更新已有键的值，然后遍历所有值找最大项。')
 A(9,'Q1','Person 类与年龄','定义 Person 类，构造参数为 name、country、year_of_birth，calculate_age() 按固定年份 2024 计算。给定人物记录列表，创建 Person 对象并返回 [[姓名, 国家, 出生年份, 年龄], ...]。',
   'records','class Person:\n    def __init__(self, name, country, year_of_birth):\n        self.name = name\n        self.country = country\n        self.year_of_birth = year_of_birth\n    def calculate_age(self):\n        return 2024 - self.year_of_birth\npeople = [Person(*record) for record in records]\nreturn [[p.name, p.country, p.year_of_birth, p.calculate_age()] for p in people]',
@@ -87,7 +87,7 @@ A(9,'Q2','Calculator 类与零除','定义 Calculator 类，构造参数为 name
   'name, x, y','class Calculator:\n    def __init__(self, name):\n        self.name = name\n    def add(self, x, y):\n        return x + y\n    def subtract(self, x, y):\n        return x - y\n    def multiply(self, x, y):\n        return x * y\n    def divide(self, x, y):\n        return x / y if y != 0 else "Cannot divide by zero."\nc = Calculator(name)\nreturn [c.name, c.add(x, y), c.subtract(x, y), c.multiply(x, y), c.divide(x, y)]',
   [('Basic Calculator',4,3),('Test',36,0),('Mini',-2,4)],'四个方法分别处理一种运算，divide 先判零。')
 A(10,'Q1','One-hot 编码','将非空的整数列表转成一维数组。每行对应输入的一个元素，每列对应一个不同值，列按值升序。返回普通二维列表，每行仅相应位置为 1。',
-  'numbers','import numpy as np\na = np.asarray(numbers)\nreturn (a[:, None] == np.unique(a)).astype(int).tolist()',
+  'numbers','import numpy as np\narr = np.array(numbers)\ndef one_hot_encode(arr):\n    unique_values = np.unique(arr)\n    encoded_arr = np.zeros((arr.size, unique_values.size), dtype=int)\n    for i, value in enumerate(arr):\n        encoded_arr[i, np.where(unique_values == value)[0][0]] = 1\n    return encoded_arr\nreturn one_hot_encode(arr).tolist()',
   [([5,3,4,3,2,1],),([9,9],),([-2,0,-2],),([2,1],)],'先得到升序类别，再把每个值与所有类别逐一比较。')
 
 iris_sample = (
@@ -141,8 +141,11 @@ clean_files = {'data.csv': exercise_source.read_text(encoding='utf-8-sig') if ex
 clean_cases = [('data.csv',), ('exercise-check.csv',)]
 clean_setup = (
     'import pandas as pd\ncolumns = ["Pulse", "Maxpulse", "Calories"]\n'
-    'data = pd.read_csv(path)[columns]\nq1 = data.quantile(.25)\nq3 = data.quantile(.75)\n'
-    'spread = q3 - q1\nclean = data.mask((data < q1 - 1.5 * spread) | (data > q3 + 1.5 * spread))\n'
+    'data = pd.read_csv(path)[columns]\n'
+    'def detect_outliers(column):\n    q1 = column.quantile(0.25)\n    q3 = column.quantile(0.75)\n    iqr = q3 - q1\n'
+    '    lower_bound = q1 - 1.5 * iqr\n    upper_bound = q3 + 1.5 * iqr\n'
+    '    return column.map(lambda x: None if x < lower_bound or x > upper_bound else x)\n'
+    'clean = data.copy()\nfor column in columns:\n    clean[column] = detect_outliers(data[column])\n'
 )
 A(11,'Q2a','IQR 标记离群值','原题使用 exercise.csv，本练习使用上传的 data.csv。对 Pulse、Maxpulse、Calories 分别计算四分位数，将低于 Q1−1.5×IQR 或高于 Q3+1.5×IQR 的值置为缺失。返回三列各自的缺失数列表，包含原有缺失值。',
   'path',clean_setup + 'return clean.isna().sum().tolist()',
@@ -161,7 +164,7 @@ A(12,'Q1','电影评分与人气',
   bilingual('用 Movie 分组求评分均值与票数总和。计算人气分 = 均值 × ln(票数总和)。最后选择 Movie、Genre、均分、总票数、人气分这五列并去重，保持首次出现顺序。返回二维列表，均分和人气分保留六位。每部电影的总票数为正。',
             'Group by Movie to compute the mean rating and total votes. The popularity score is the mean rating times ln(total votes). Select Movie, Genre, mean rating, total votes, and popularity score. Drop duplicate rows in first-appearance order. Return a nested list, with the mean and popularity rounded to six decimals. Each movie has a positive vote total.'),
   'path',
-  'import numpy as np\nimport pandas as pd\ndf = pd.read_csv(path)\ngroups = df.groupby("Movie")\ndf["average"] = groups["Rating"].transform("mean")\ndf["total"] = groups["Votes"].transform("sum")\ndf["popularity"] = df["average"] * np.log(df["total"])\nresult = df[["Movie","Genre","average","total","popularity"]].drop_duplicates()\nreturn result.round({"average":6,"popularity":6}).values.tolist()',
+  'import numpy as np\nimport pandas as pd\ndf = pd.read_csv(path)\naverage_ratings = df.groupby("Movie")["Rating"].mean()\ntotal_votes = df.groupby("Movie")["Votes"].sum()\ndf["average"] = df["Movie"].map(average_ratings)\ndf["total"] = df["Movie"].map(total_votes)\ndf["popularity"] = df["average"] * np.log(df["total"])\nresult = df[["Movie","Genre","average","total","popularity"]].drop_duplicates()\nreturn result.round({"average":6,"popularity":6}).values.tolist()',
   [('movie.csv',),('movie-check.csv',)],
   bilingual('先在原数据上计算分组指标，最终投影到五列后再去重。','Compute the group statistics on the original rows, then select the five output columns before dropping duplicates.'),files=movie_files)
 bilingual('Q2 · NumPy 按优先级替换', 'Q2 · NumPy replacements in priority order')

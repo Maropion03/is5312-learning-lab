@@ -57,6 +57,10 @@ export async function browserApi(action, data, language) {
   }
   if (action === 'hint') {
     if (!question || question.exam) throw new Error(t('交卷后可以查看解析。', 'Solutions are available after submission.'));
+    if (question.mode === '课后作业' && data.level === 2) {
+      return language === 'en' ? question.english_teacher_reference : question.teacher_reference;
+    }
+    if (question.mode === '课后作业' && data.level === 3) return {text: question.solution};
     return {text: [...hints(question), question.solution][data.level]};
   }
   if (action === 'run') {

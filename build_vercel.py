@@ -10,6 +10,7 @@ from urllib.request import urlopen
 from assignment_materials import DOWNLOADS
 from bank import LESSON_FILES, QUESTIONS
 from localization import translate
+from teacher_solutions import teacher_hint
 from server import COURSE_PAYLOAD, ENGLISH_COURSE
 
 ROOT = Path(__file__).resolve().parent
@@ -71,6 +72,8 @@ def build(output):
             **question,
             'english_hints': [translate(question['hints'][0], 'en'), question['english_outline']],
         }
+        if 'teacher_reference' in question:
+            questions[identifier]['english_teacher_reference'] = teacher_hint(identifier, 'en')
     write_json(output / 'course/practice.json', {'questions': questions, 'lesson_files': LESSON_FILES})
     python = output / 'python'
     python.mkdir(exist_ok=True)

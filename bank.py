@@ -6,6 +6,7 @@ from assignment_materials import MATERIALS, SELF_CHECK
 from curriculum import EXTRAS, MOCK, PPT_SOURCES, TOPICS, WEEKS
 from lesson_notes import NOTES
 from runner import case_label, execute, serialize
+from teacher_solutions import REFERENCES
 import weeks_1_3
 import weeks_4_6
 import weeks_7_9
@@ -110,11 +111,14 @@ def build_question(identifier, week, topic, title, mode, spec, *, core=False, ex
         'signature': code.split('\n')[0] if kind == 'function' else '',
         'files': {key: value for key, value in spec['files'].items() if key in cases[0]['args']},
     }
+    if identifier in REFERENCES:
+        question['teacher_reference_kind'] = REFERENCES[identifier]['kind']
     QUESTIONS[identifier] = {
         **question, 'cases': cases, 'all_files': spec['files'], 'preserve': preserve,
         'hints': [guide or '先列出输入、目标输出和一个容易漏掉的边界。', outline(spec)],
         'english_outline': outline(spec, 'en'),
         'solution': code,
+        **({'teacher_reference': REFERENCES[identifier]} if identifier in REFERENCES else {}),
     }
     return question
 

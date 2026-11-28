@@ -346,6 +346,15 @@ function showQuestion(question) {
   const index = entries.findIndex((item) => item.id === question.id);
   const result = session ? session.results[question.id] : record(question.id);
   const activeHintLevel = hintLevels.get(question.id);
+  const assignment = question.mode === '课后作业';
+  const hintButtons = [
+    {level: 0, text: label('思路')},
+    {level: 1, text: label('解题步骤')},
+    {level: 2, text: assignment
+      ? (question.teacher_reference_kind === 'code' ? t('老师原解', 'Teacher solution') : t('老师反馈', 'Teacher feedback'))
+      : label('参考答案')},
+  ];
+  if (assignment) hintButtons.push({level: 3, text: t('网页判题版', 'Web grading version')});
   const navigation = reviewing ? 'data-error-question' : 'data-question';
   $('content').innerHTML = `
     <div class="lesson-heading">
@@ -372,9 +381,9 @@ function showQuestion(question) {
         </div>`).join('')}
       </section>` : ''}
       ${!question.exam ? `<section class="work-section" id="hint-panel"><h2>${t('卡住了？', 'Need a hint?')}</h2>
-        <div class="actions">${['思路', '解题步骤', '参考答案'].map((hintLabel, lvl) =>
-          `<button data-hint="${lvl}" aria-pressed="${activeHintLevel === lvl}">${label(hintLabel)}</button>`
-        ).join('')}</div><pre id="hint-text" class="hint-text" hidden></pre></section>` : ''}
+        <div class="actions">${hintButtons.map((hint) =>
+          `<button data-hint="${hint.level}" aria-pressed="${activeHintLevel === hint.level}">${hint.text}</button>`
+        ).join('')}</div><div id="hint-content" hidden></div></section>` : ''}
       ${finished ? `<section class="work-section"><h2>${t('交卷解析', 'Review after submission')}</h2>
         <p class="caption">${result?.total ? t(`本题通过 ${result.passed} / ${result.total} 组`, `Passed ${result.passed} / ${result.total} cases`) : t('本题未提交', 'No submission')}</p>
         <p>${escape(session.review[question.id]?.explanation)}</p>
@@ -389,8 +398,25 @@ function showQuestion(question) {
     </nav>`;
   workspace({key: question.id, code: question.starter, question, readOnly: finished || question.mode === '预测输出', title: 'exercise.py'});
   if (hints.has(question.id) && !question.exam) {
-    $('hint-text').textContent = hints.get(question.id);
-    $('hint-text').hidden = false;
+    showHint(hints.get(question.id));
+  }
+}
+
+function showHint(response) {
+  const content = $('hint-content');
+  content.hidden = false;
+  if (response.source) {
+    content.innerHTML = `
+      <p class="caption hint-source">${t('来源', 'Source')} · <a href="${escape(response.source_url)}" download="${escape(response.source)}">${escape(response.source)}</a></p>
+      ${response.locator ? `<p class="caption">${escape(response.locator)}</p>` : ''}
+      ${response.note ? `<p>${escape(response.note)}</p>` : ''}
+      ${response.sections.map((section, index) => `
+        ${section.heading ? `<h3>${escape(section.heading)}</h3>` : ''}
+        <pre ${index === 0 ? 'id="hint-text"' : ''} class="hint-text">${escape(section.text)}</pre>`).join('')}
+      ${response.images.map((src) => `<a href="${src}" target="_blank" rel="noopener"><img class="teacher-reference-image" src="${src}" alt="${t('老师反馈 PPT 中的原始图片', 'Original image from the teacher feedback slides')}"></a>`).join('')}
+      <p class="caption">${t('网页提交使用 solve() 返回值，可切换「网页判题版」查看对应写法。', 'Web submissions use a solve() return value. Open the Web grading version to see the matching interface.')}</p>`;
+  } else {
+    content.innerHTML = `<pre id="hint-text" class="hint-text">${escape(response.text)}</pre>`;
   }
 }
 
@@ -770,22 +796,17 @@ document.addEventListener('click', async (event) => {
       const id = activeQuestion;
       const level = Number(dataset.hint);
       const response = await api('hint', {id, level});
-      hints.set(id, response.text);
+      hints.set(id, response);
       hintLevels.set(id, level);
-      if (level === 2) {
+      if (level >= 2) {
         state.records[id] = {...record(id), solutionAt: Date.now()};
         save();
       }
-      if (id === activeQuestion && $('hint-text')) {
+      if (id === activeQuestion && $('hint-content')) {
         document.querySelectorAll('#hint-panel [data-hint]').forEach((btn) => {
           btn.setAttribute('aria-pressed', String(Number(btn.dataset.hint) === level));
         });
-        const hintEl = $('hint-text');
-        hintEl.hidden = false;
-        hintEl.style.animation = 'none';
-        void hintEl.offsetWidth;
-        hintEl.style.animation = '';
-        hintEl.textContent = response.text;
+        showHint(response);
       }
       return;
     }

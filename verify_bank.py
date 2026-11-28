@@ -3,10 +3,24 @@ from bank import COURSE, LAB_SAMPLE, LESSON_FILES, MOCK_EXAM, QUESTIONS
 from lesson_notes import NOTES
 from localization import localize
 from runner import run
+from teacher_solutions import REFERENCES, teacher_hint
 
 assert len(COURSE) == 12 and len(MOCK_EXAM) == 9 and len(QUESTIONS) == 468
 assert len(LAB_SAMPLE) == 20 and all(q['exam'] == 'lab-sample' for q in LAB_SAMPLE)
 assert len(NOTES) == 72
+assignments = {identifier: question for identifier, question in QUESTIONS.items() if question['mode'] == '课后作业'}
+assert set(assignments) == set(REFERENCES)
+for identifier, question in assignments.items():
+    assert question['teacher_reference'] == REFERENCES[identifier]
+    original_code = [section['text'] for section in REFERENCES[identifier]['sections']]
+    assert [section['text'] for section in teacher_hint(identifier, 'en')['sections']] == original_code
+discount_original = REFERENCES['w3-assignment-ex1']['sections'][0]['text']
+assert 'original_price=float(input(' in discount_original
+assert "if discount_code=='yes':" in discount_original
+assert '    if discounted_price<5:' in discount_original
+assert 'print(f"Discounted price is' in discount_original
+assert 'def solve' not in discount_original
+assert QUESTIONS['w3-assignment-ex1']['solution'].splitlines()[1] == '    if has_code:'
 assert [len(week['assignments']) for week in COURSE] == [0, 2, 6, 2, 5, 1, 2, 4, 2, 4, 5, 2]
 for week in COURSE:
     assert len(week['lessons']) == 6

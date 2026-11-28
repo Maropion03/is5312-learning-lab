@@ -1,0 +1,514 @@
+{
+  "w3-assignment-ex1": {
+    "kind": "code",
+    "source": "Week 3 Assignment Solution.html",
+    "source_url": "/assignments/3/Week%203%20Assignment%20Solution.html",
+    "locator": "代码单元 1",
+    "source_sha256": "4d060b3b7ccc06bb3d43d1d8e083ad5b45f2c3640ac505ec37731810e94b6bc9",
+    "sections": [
+      {
+        "heading": "",
+        "text": "#Ex1\noriginal_price=float(input(\"Enter the original price: \"))\ndiscount_code=input(\"Do you have a discount code? (yes/no): \").lower()\nif discount_code=='yes':\n    discounted_price=original_price*0.80\n    if discounted_price<5:\n        discounted_price=5\n    print(f\"Discounted price is ${discounted_price:.2f}\")\nelse:\n    print(f\"No discount applied. Price is ${original_price:.2f}\")"
+      }
+    ],
+    "images": [],
+    "note": ""
+  },
+  "w3-assignment-ex2": {
+    "kind": "code",
+    "source": "Week 3 Assignment Solution.html",
+    "source_url": "/assignments/3/Week%203%20Assignment%20Solution.html",
+    "locator": "代码单元 2",
+    "source_sha256": "4d060b3b7ccc06bb3d43d1d8e083ad5b45f2c3640ac505ec37731810e94b6bc9",
+    "sections": [
+      {
+        "heading": "",
+        "text": "#Ex2\nanswer=input(\"Who invented the light bulb? \").strip()\nif answer.lower() in [\"thomas edison\", \"nikola tesla\"]:\n    print(\"Correct!\")\nelse:\n    print(\"Incorrect, try again!\")"
+      }
+    ],
+    "images": [],
+    "note": ""
+  },
+  "w3-assignment-ex3": {
+    "kind": "code",
+    "source": "Week 3 Assignment Solution.html",
+    "source_url": "/assignments/3/Week%203%20Assignment%20Solution.html",
+    "locator": "代码单元 3",
+    "source_sha256": "4d060b3b7ccc06bb3d43d1d8e083ad5b45f2c3640ac505ec37731810e94b6bc9",
+    "sections": [
+      {
+        "heading": "",
+        "text": "#Ex3\nnumber=int(input(\"Enter an even number between 1 and 100: \"))\nif 1<=number<=100 and number%2==0:\n    print(\"You entered a valid number.\")\nelse:\n    print(\"You did not enter an even number. Try again.\")"
+      }
+    ],
+    "images": [],
+    "note": ""
+  },
+  "w3-assignment-ex4": {
+    "kind": "code",
+    "source": "Week 3 Assignment Solution.html",
+    "source_url": "/assignments/3/Week%203%20Assignment%20Solution.html",
+    "locator": "代码单元 4",
+    "source_sha256": "4d060b3b7ccc06bb3d43d1d8e083ad5b45f2c3640ac505ec37731810e94b6bc9",
+    "sections": [
+      {
+        "heading": "",
+        "text": "#Ex4\nletter=input(\"Enter a single letter: \").lower()\nif len(letter)==1 and letter.isalpha():\n    if letter in \"aeiou\":\n        print(f\"{letter} is a vowel.\")\n    else:\n        print(f\"{letter} is a consonant.\")\nelse:\n    print(\"Error: Please enter a single letter.\")"
+      }
+    ],
+    "images": [],
+    "note": ""
+  },
+  "w3-assignment-ex5": {
+    "kind": "code",
+    "source": "Week 3 Assignment Solution.html",
+    "source_url": "/assignments/3/Week%203%20Assignment%20Solution.html",
+    "locator": "代码单元 5",
+    "source_sha256": "4d060b3b7ccc06bb3d43d1d8e083ad5b45f2c3640ac505ec37731810e94b6bc9",
+    "sections": [
+      {
+        "heading": "",
+        "text": "#Ex5\nheight=int(input(\"Enter a number from 1 through 7: \"))\nif 1<=height<= 7:\n    for i in range(height, 0, -1):\n        print('*' * (2 * i - 1))\nelse:\n    print(\"Please enter a valid number between 1 and 7.\")"
+      }
+    ],
+    "images": [],
+    "note": ""
+  },
+  "w3-assignment-ex6": {
+    "kind": "code",
+    "source": "Week 3 Assignment Solution.html",
+    "source_url": "/assignments/3/Week%203%20Assignment%20Solution.html",
+    "locator": "代码单元 6",
+    "source_sha256": "4d060b3b7ccc06bb3d43d1d8e083ad5b45f2c3640ac505ec37731810e94b6bc9",
+    "sections": [
+      {
+        "heading": "",
+        "text": "#Ex6\nmonths = [\"January\", \"February\", \"March\", \"April\", \"May\", \"June\", \n          \"July\", \"August\", \"September\", \"October\", \"November\", \"December\"]\nabbreviations=[month[:3] for month in months]\nprint(abbreviations)"
+      }
+    ],
+    "images": [],
+    "note": ""
+  },
+  "w6-assignment-q1": {
+    "kind": "code",
+    "source": "Week 6 Assignment Solution.html",
+    "source_url": "/assignments/6/Week%206%20Assignment%20Solution.html",
+    "locator": "代码单元 1",
+    "source_sha256": "2af2ae73967b77bf31e565c027d9e4d0fb1274e3e183ad8ec0065692b494235e",
+    "sections": [
+      {
+        "heading": "",
+        "text": "students = {}\n\nwhile True:\n    command = input(\"Enter command (add/delete/query/show/exit): \").lower()\n\n    if command == \"add\":\n        data = input(\"Enter student name, course, and grade: \").split()\n        name, course, grade = data[0], data[1], int(data[2])\n        if name not in students:\n            students[name] = {}\n        students[name][course] = grade\n        print(f\"{name}'s {course} grade has been updated to {grade}\")\n        print('')\n    \n    elif command == \"delete\":\n        name, course = input(\"Enter student name and course: \").split()\n        if name in students and course in students[name]:\n            del students[name][course]\n            print(f\"{name}'s {course} grade has been deleted\")\n            print('')\n        else:\n            print(f\"{name} or {course} does not exist\")\n            print('')\n    \n    elif command == \"query\":\n        name = input(\"Enter student name: \")\n        if name in students:\n            grades = students[name].values()\n            average = sum(grades) / len(grades)\n            print(f\"{name}'s average grade is: {average:.2f}\")\n            print('')\n        else:\n            print(f\"{name} does not exist\")\n            print('')\n    \n    elif command == \"show\":\n        for name in sorted(students):\n            print(f\"{name}: {students[name]}\")\n        print('')\n    \n    elif command == \"exit\":\n        #print(students)\n        break\n    \n    else:\n        print(\"Invalid command, please try again\")\n        print('')"
+      }
+    ],
+    "images": [],
+    "note": "原解的 query 在学生没有任何课程时会除以 0。网页题面另行定义此时返回 None。"
+  },
+  "w7-assignment-q1": {
+    "kind": "code",
+    "source": "Week 7 Assignment Solution.html",
+    "source_url": "/assignments/7/Week%207%20Assignment%20Solution.html",
+    "locator": "代码单元 1",
+    "source_sha256": "8b874b168d67bad03098653b11db0cd2ad5e85b716b5a76354aa38be7f7d99c4",
+    "sections": [
+      {
+        "heading": "",
+        "text": "# Question 1\ndef reverse_and_capitalize_vowels(s):\n    vowels = \"aeiouAEIOU\" \n    if len(s) == 0:\n        return \"\"\n    last_char = s[-1]\n    if last_char in vowels:\n        last_char = last_char.upper()\n    return last_char + reverse_and_capitalize_vowels(s[:-1])\n\ninput_string = \"IS5312 is the best class in CityU\"\noutput_string = reverse_and_capitalize_vowels(input_string)\nprint(output_string)"
+      }
+    ],
+    "images": [],
+    "note": "原解用递归反转，并对单个元音字符调用 upper()。网页判题版沿用这个步骤。"
+  },
+  "w7-assignment-q2": {
+    "kind": "code",
+    "source": "Week 7 Assignment Solution.html",
+    "source_url": "/assignments/7/Week%207%20Assignment%20Solution.html",
+    "locator": "代码单元 2",
+    "source_sha256": "8b874b168d67bad03098653b11db0cd2ad5e85b716b5a76354aa38be7f7d99c4",
+    "sections": [
+      {
+        "heading": "",
+        "text": "# Question 2\ndef word_length_frequency(sentence):\n    words = sentence.split()\n    length_counts = {}\n    for word in words:\n        length = len(word)\n        if length in length_counts:\n            length_counts[length] += 1\n        else:\n            length_counts[length] = 1\n    sorted_lengths = sorted(length_counts.items(), key=lambda x: x[1], reverse=True)\n    for length, count in sorted_lengths:\n        print(f\"{length} letter words: {count}\")\n\nsentence = input(\"Please enter a sentence:\")\nword_length_frequency(sentence)"
+      }
+    ],
+    "images": [],
+    "note": "Q2 直接统计所有单词出现次数对应的词长，重复单词每次都计数，同频按首次出现顺序。"
+  },
+  "w8-assignment-q1": {
+    "kind": "code",
+    "source": "Week 8 Assignment Solution.html",
+    "source_url": "/assignments/8/Week%208%20Assignment%20Solution.html",
+    "locator": "代码单元 1",
+    "source_sha256": "fd23cece74d68caebb0328970f376704bcfb83b5f8d9bd177a180c552353d082",
+    "sections": [
+      {
+        "heading": "",
+        "text": "#Question 1\ndef modify_number(num):\n    if num % 2 == 0:\n        return num * 2\n    else:\n        return num * 3\n\ndef sum_numbers(lst):\n    total = 0\n    for num in lst:\n        total += num\n    return total\n\nnumbers = [10, 25, 34, 47, 52, 63, 71, 88]\nmodified_numbers = list(map(modify_number, numbers))\n\nprint(\"Modified numbers:\", modified_numbers)\nprint(\"Sum of modified numbers:\", sum_numbers(modified_numbers))"
+      }
+    ],
+    "images": [],
+    "note": ""
+  },
+  "w8-assignment-q2": {
+    "kind": "code",
+    "source": "Week 8 Assignment Solution.html",
+    "source_url": "/assignments/8/Week%208%20Assignment%20Solution.html",
+    "locator": "代码单元 2",
+    "source_sha256": "fd23cece74d68caebb0328970f376704bcfb83b5f8d9bd177a180c552353d082",
+    "sections": [
+      {
+        "heading": "",
+        "text": "#Question 2\ndef process_tuple(tup):\n    if sum(tup) > 20:\n        product = 1\n        for num in tup:\n            product *= num\n        return product\n    else:\n        return max(tup)\n\nlist1 = [5, 12, 9, 8]\nlist2 = [10, 14, 7, 2, 6]\nlist3 = [4, 9, 11, 3]\n\nzipped_lists = zip(list1, list2, list3)\n\nresults = [process_tuple(tup) for tup in zipped_lists]\n\nprint(\"Processed results:\", results)"
+      }
+    ],
+    "images": [],
+    "note": ""
+  },
+  "w8-assignment-q3": {
+    "kind": "code",
+    "source": "Week 8 Assignment Solution.html",
+    "source_url": "/assignments/8/Week%208%20Assignment%20Solution.html",
+    "locator": "代码单元 3",
+    "source_sha256": "fd23cece74d68caebb0328970f376704bcfb83b5f8d9bd177a180c552353d082",
+    "sections": [
+      {
+        "heading": "",
+        "text": "#Question 3\ndef is_prime(n):\n    if n <= 1:\n        return False\n    for i in range(2, int(n**0.5) + 1):\n        if n % i == 0:\n            return False\n    return True\n\ndef is_palindromic_prime(n):\n    reverse_n = int(str(n)[::-1])\n    return is_prime(n) and is_prime(reverse_n)\n\nnumbers = [101, 131, 151, 181, 191, 202, 232, 252, 272, 292]\n\nprime_numbers = filter(is_prime, numbers)\npalindromic_primes = list(filter(is_palindromic_prime, prime_numbers))\n\nprint(\"Palindromic primes:\", palindromic_primes)"
+      }
+    ],
+    "images": [],
+    "note": ""
+  },
+  "w8-assignment-q4": {
+    "kind": "code",
+    "source": "Week 8 Assignment Solution.html",
+    "source_url": "/assignments/8/Week%208%20Assignment%20Solution.html",
+    "locator": "代码单元 4",
+    "source_sha256": "fd23cece74d68caebb0328970f376704bcfb83b5f8d9bd177a180c552353d082",
+    "sections": [
+      {
+        "heading": "",
+        "text": "#Question 4\ndef transform_values(d):\n    for key in d:\n        if key % 2 == 0:\n            d[key] = d[key] ** 2\n        else:\n            d[key] = d[key] ** 3\n    return d\n\ndef find_max_value(d):\n    max_value = float('-inf')\n    for value in d.values():\n        if value > max_value:\n            max_value = value\n    return max_value\n\nmy_dict = {1: 10, 2: 20, 3: 30, 4: 40, 5: 50}\ntransformed_dict = transform_values(my_dict)\n\nprint(\"Transformed Dictionary:\", transformed_dict)\nprint(\"Maximum value:\", find_max_value(transformed_dict))"
+      }
+    ],
+    "images": [],
+    "note": ""
+  },
+  "w9-assignment-q1": {
+    "kind": "code",
+    "source": "Week 9 Assignment Solution.html",
+    "source_url": "/assignments/9/Week%209%20Assignment%20Solution.html",
+    "locator": "代码单元 1",
+    "source_sha256": "a95a4f338dba219801961058b13ea495adaea6b01c70f49f429256921ff2e112",
+    "sections": [
+      {
+        "heading": "",
+        "text": "# Q1\nclass Person:\n    def __init__(self, name, country, year_of_birth):\n        self.name = name\n        self.country = country\n        self.year_of_birth = year_of_birth\n    def calculate_age(self):\n        today = 2024\n        age = 2024 - self.year_of_birth\n        return age\n\nperson1 = Person(\"Oliver Bennett\", \"France\", 1987)\nperson2 = Person(\"Grace Collins\", \"Canada\", 2000)\n\n# Access and print the attributes and calculated age for each person\nprint(\"Person 1:\")\nprint(\"Name:\", person1.name)\nprint(\"Country:\", person1.country)\nprint(\"Date of Birth:\", person1.year_of_birth)\nprint(\"Age:\", person1.calculate_age())\n\nprint(\"\\nPerson 2:\")\nprint(\"Name:\", person2.name)\nprint(\"Country:\", person2.country)\nprint(\"Date of Birth:\", person2.year_of_birth)\nprint(\"Age:\", person2.calculate_age())"
+      }
+    ],
+    "images": [],
+    "note": ""
+  },
+  "w9-assignment-q2": {
+    "kind": "code",
+    "source": "Week 9 Assignment Solution.html",
+    "source_url": "/assignments/9/Week%209%20Assignment%20Solution.html",
+    "locator": "代码单元 2",
+    "source_sha256": "a95a4f338dba219801961058b13ea495adaea6b01c70f49f429256921ff2e112",
+    "sections": [
+      {
+        "heading": "",
+        "text": "# Q2\nclass Calculator:\n    # Initialize the Calculator object with a name\n    def __init__(self, name):\n        self.name = name\n    \n    def add(self, x, y):\n        return x + y\n\n    def subtract(self, x, y):\n        return x - y\n\n    def multiply(self, x, y):\n        return x * y\n\n    # Define a method for division that takes two arguments and returns the result if the denominator is not zero,\n    # or an error message if the denominator is zero\n    def divide(self, x, y):\n        if y != 0:\n            return x / y\n        else:\n            return \"Cannot divide by zero.\"\n\n# Example usage\ncalculator = Calculator(\"Basic Calculator\")\nprint(\"The name of the calculator is:\", calculator.name)\n\nresult = calculator.add(4, 3)\nprint(\"Addition Operation:\")\nprint(\"4 + 3 =\", result)\n\nresult = calculator.subtract(19, 2)\nprint(\"Subtraction Operation:\")\nprint(\"19 - 2 =\", result)\n\nresult = calculator.multiply(21, 3)\nprint(\"Multiplication Operation:\")\nprint(\"21 * 3 =\", result)\n\nresult = calculator.divide(168, 4)\nprint(\"Division Operation:\")\nprint(\"168 / 4 =\", result)\n\nresult = calculator.divide(36, 0)\nprint(\"Division Operation (Division by Zero):\")\nprint(\"36 / 0 =\", result)"
+      }
+    ],
+    "images": [],
+    "note": ""
+  },
+  "w10-assignment-q1": {
+    "kind": "code",
+    "source": "Week 10 Assignment Solution.html",
+    "source_url": "/assignments/10/Week%2010%20Assignment%20Solution.html",
+    "locator": "代码单元 1",
+    "source_sha256": "a58127cb0bcde571723d1200d4e5f8c69d40ea995de051f3d44efead3f2835a6",
+    "sections": [
+      {
+        "heading": "",
+        "text": "import numpy as np\n\narr = np.array([5, 3, 4, 3, 2, 1])\n\ndef one_hot_encode(arr):\n    unique_values = np.unique(arr) \n    print(unique_values)\n    print(arr.size)\n    print(unique_values.size)\n    encoded_arr = np.zeros((arr.size, unique_values.size))\n\n    for i, value in enumerate(arr):\n        encoded_arr[i, np.where(unique_values == value)[0][0]] = 1\n\n    return encoded_arr\n\nresult = one_hot_encode(arr)\nprint(result)"
+      }
+    ],
+    "images": [],
+    "note": ""
+  },
+  "w10-assignment-q2a": {
+    "kind": "code",
+    "source": "Week 10 Assignment Solution.html",
+    "source_url": "/assignments/10/Week%2010%20Assignment%20Solution.html",
+    "locator": "代码单元 2",
+    "source_sha256": "a58127cb0bcde571723d1200d4e5f8c69d40ea995de051f3d44efead3f2835a6",
+    "sections": [
+      {
+        "heading": "",
+        "text": "import numpy as np\nimport pandas as pd\n\ndata = pd.read_csv('iris.txt', header=None, names=['sepallength', 'sepalwidth', 'petallength', 'petalwidth', 'species'])\n\n# 1. Sepal Length Variance by Species\nspecies_variance = data.groupby('species')['sepallength'].var()\nprint(\"Variance of sepallength for each species:\")\nprint(species_variance)\n\n# 2. Average Petal Width of Species with Largest Sepal Length\nhighest_avg_species = data.groupby('species')['sepallength'].mean().idxmax()\nprint(highest_avg_species)\n\naverage_petal_width = data[data['species'] == highest_avg_species]['petalwidth'].mean()\nprint(\"*********************************************************************\")\nprint(f\"Species with the highest average sepallength: {highest_avg_species}\")\nprint(f\"Average petalwidth for {highest_avg_species}: {average_petal_width}\")\n\n# 3. Add Area Column\ndata['area'] = data['sepallength'] * data['sepalwidth']\nprint(\"*********************************************************************\")\nprint(\"First four rows of the merged data:\")\nprint(data.head(4))"
+      }
+    ],
+    "images": [],
+    "note": "原文件把 Q2 的三个任务写在同一个代码单元，这里保留完整原解。"
+  },
+  "w10-assignment-q2b": {
+    "kind": "code",
+    "source": "Week 10 Assignment Solution.html",
+    "source_url": "/assignments/10/Week%2010%20Assignment%20Solution.html",
+    "locator": "代码单元 2",
+    "source_sha256": "a58127cb0bcde571723d1200d4e5f8c69d40ea995de051f3d44efead3f2835a6",
+    "sections": [
+      {
+        "heading": "",
+        "text": "import numpy as np\nimport pandas as pd\n\ndata = pd.read_csv('iris.txt', header=None, names=['sepallength', 'sepalwidth', 'petallength', 'petalwidth', 'species'])\n\n# 1. Sepal Length Variance by Species\nspecies_variance = data.groupby('species')['sepallength'].var()\nprint(\"Variance of sepallength for each species:\")\nprint(species_variance)\n\n# 2. Average Petal Width of Species with Largest Sepal Length\nhighest_avg_species = data.groupby('species')['sepallength'].mean().idxmax()\nprint(highest_avg_species)\n\naverage_petal_width = data[data['species'] == highest_avg_species]['petalwidth'].mean()\nprint(\"*********************************************************************\")\nprint(f\"Species with the highest average sepallength: {highest_avg_species}\")\nprint(f\"Average petalwidth for {highest_avg_species}: {average_petal_width}\")\n\n# 3. Add Area Column\ndata['area'] = data['sepallength'] * data['sepalwidth']\nprint(\"*********************************************************************\")\nprint(\"First four rows of the merged data:\")\nprint(data.head(4))"
+      }
+    ],
+    "images": [],
+    "note": "原文件把 Q2 的三个任务写在同一个代码单元，这里保留完整原解。"
+  },
+  "w10-assignment-q2c": {
+    "kind": "code",
+    "source": "Week 10 Assignment Solution.html",
+    "source_url": "/assignments/10/Week%2010%20Assignment%20Solution.html",
+    "locator": "代码单元 2",
+    "source_sha256": "a58127cb0bcde571723d1200d4e5f8c69d40ea995de051f3d44efead3f2835a6",
+    "sections": [
+      {
+        "heading": "",
+        "text": "import numpy as np\nimport pandas as pd\n\ndata = pd.read_csv('iris.txt', header=None, names=['sepallength', 'sepalwidth', 'petallength', 'petalwidth', 'species'])\n\n# 1. Sepal Length Variance by Species\nspecies_variance = data.groupby('species')['sepallength'].var()\nprint(\"Variance of sepallength for each species:\")\nprint(species_variance)\n\n# 2. Average Petal Width of Species with Largest Sepal Length\nhighest_avg_species = data.groupby('species')['sepallength'].mean().idxmax()\nprint(highest_avg_species)\n\naverage_petal_width = data[data['species'] == highest_avg_species]['petalwidth'].mean()\nprint(\"*********************************************************************\")\nprint(f\"Species with the highest average sepallength: {highest_avg_species}\")\nprint(f\"Average petalwidth for {highest_avg_species}: {average_petal_width}\")\n\n# 3. Add Area Column\ndata['area'] = data['sepallength'] * data['sepalwidth']\nprint(\"*********************************************************************\")\nprint(\"First four rows of the merged data:\")\nprint(data.head(4))"
+      }
+    ],
+    "images": [],
+    "note": "原文件把 Q2 的三个任务写在同一个代码单元，这里保留完整原解。"
+  },
+  "w11-assignment-q1a": {
+    "kind": "code",
+    "source": "Week 11 Assignment solution.html",
+    "source_url": "/assignments/11/Week%2011%20Assignment%20solution.html",
+    "locator": "代码单元 1",
+    "source_sha256": "c51a0b050248a8a31daedfb41971a928c47013f2a53c46329f09699830b552ba",
+    "sections": [
+      {
+        "heading": "",
+        "text": "import pandas as pd\n\nfile_path = 'nba.csv'\nnba_data = pd.read_csv(file_path)\nnba_data_cleaned = nba_data.dropna(subset=['Salary'])\n\naverage_salary_by_team = nba_data_cleaned.groupby('Team')['Salary'].mean()\nprint(\"Average salary by team:\")\nprint(average_salary_by_team)\naverage_salary_all = nba_data_cleaned['Salary'].mean()\n\nplayers_older_than_30_high_salary = nba_data_cleaned[(nba_data_cleaned['Age'] > 30) & (nba_data_cleaned['Salary'] > average_salary_all)]['Name']\nprint(\"\\nPlayers older than 30 years with salary greater than the average:\")\nprint(players_older_than_30_high_salary)\n\nmax_weight_by_position = (nba_data_cleaned.groupby('Position')['Weight'].max().sort_values(ascending=False))\nprint(\"\\nMaximum weight by position (sorted by descending weight):\")\nprint(max_weight_by_position)"
+      }
+    ],
+    "images": [],
+    "note": "Q1 的三小题和 Q2 的两步骤分别共用一个原始代码单元。Q2 原代码读取 exercise.csv，网页练习使用 data.csv。"
+  },
+  "w11-assignment-q1b": {
+    "kind": "code",
+    "source": "Week 11 Assignment solution.html",
+    "source_url": "/assignments/11/Week%2011%20Assignment%20solution.html",
+    "locator": "代码单元 1",
+    "source_sha256": "c51a0b050248a8a31daedfb41971a928c47013f2a53c46329f09699830b552ba",
+    "sections": [
+      {
+        "heading": "",
+        "text": "import pandas as pd\n\nfile_path = 'nba.csv'\nnba_data = pd.read_csv(file_path)\nnba_data_cleaned = nba_data.dropna(subset=['Salary'])\n\naverage_salary_by_team = nba_data_cleaned.groupby('Team')['Salary'].mean()\nprint(\"Average salary by team:\")\nprint(average_salary_by_team)\naverage_salary_all = nba_data_cleaned['Salary'].mean()\n\nplayers_older_than_30_high_salary = nba_data_cleaned[(nba_data_cleaned['Age'] > 30) & (nba_data_cleaned['Salary'] > average_salary_all)]['Name']\nprint(\"\\nPlayers older than 30 years with salary greater than the average:\")\nprint(players_older_than_30_high_salary)\n\nmax_weight_by_position = (nba_data_cleaned.groupby('Position')['Weight'].max().sort_values(ascending=False))\nprint(\"\\nMaximum weight by position (sorted by descending weight):\")\nprint(max_weight_by_position)"
+      }
+    ],
+    "images": [],
+    "note": "Q1 的三小题和 Q2 的两步骤分别共用一个原始代码单元。Q2 原代码读取 exercise.csv，网页练习使用 data.csv。"
+  },
+  "w11-assignment-q1c": {
+    "kind": "code",
+    "source": "Week 11 Assignment solution.html",
+    "source_url": "/assignments/11/Week%2011%20Assignment%20solution.html",
+    "locator": "代码单元 1",
+    "source_sha256": "c51a0b050248a8a31daedfb41971a928c47013f2a53c46329f09699830b552ba",
+    "sections": [
+      {
+        "heading": "",
+        "text": "import pandas as pd\n\nfile_path = 'nba.csv'\nnba_data = pd.read_csv(file_path)\nnba_data_cleaned = nba_data.dropna(subset=['Salary'])\n\naverage_salary_by_team = nba_data_cleaned.groupby('Team')['Salary'].mean()\nprint(\"Average salary by team:\")\nprint(average_salary_by_team)\naverage_salary_all = nba_data_cleaned['Salary'].mean()\n\nplayers_older_than_30_high_salary = nba_data_cleaned[(nba_data_cleaned['Age'] > 30) & (nba_data_cleaned['Salary'] > average_salary_all)]['Name']\nprint(\"\\nPlayers older than 30 years with salary greater than the average:\")\nprint(players_older_than_30_high_salary)\n\nmax_weight_by_position = (nba_data_cleaned.groupby('Position')['Weight'].max().sort_values(ascending=False))\nprint(\"\\nMaximum weight by position (sorted by descending weight):\")\nprint(max_weight_by_position)"
+      }
+    ],
+    "images": [],
+    "note": "Q1 的三小题和 Q2 的两步骤分别共用一个原始代码单元。Q2 原代码读取 exercise.csv，网页练习使用 data.csv。"
+  },
+  "w11-assignment-q2a": {
+    "kind": "code",
+    "source": "Week 11 Assignment solution.html",
+    "source_url": "/assignments/11/Week%2011%20Assignment%20solution.html",
+    "locator": "代码单元 2",
+    "source_sha256": "c51a0b050248a8a31daedfb41971a928c47013f2a53c46329f09699830b552ba",
+    "sections": [
+      {
+        "heading": "",
+        "text": "import pandas as pd\nimport numpy as np\n\ndata = pd.read_csv(\"exercise.csv\")\nprint(data)\nprint(data.describe())\n\n#replace all the outliers \ndef calculate_IQR(column):\n    Q1 = column.quantile(0.25)\n    print(Q1)\n    Q3 = column.quantile(0.75)\n    print(Q3)\n    IQR = Q3 - Q1\n    print(IQR)\n    lower_bound =  Q1 - IQR*1.5\n    print(lower_bound)\n    upper_bound = Q3 + IQR*1.5\n    print(upper_bound)\n    return column.map(lambda x: None if x < lower_bound or x > upper_bound else x)\n\n\ndata.Pulse = calculate_IQR(data.Pulse)\ndata.Maxpulse = calculate_IQR(data.Maxpulse)\ndata.Calories = calculate_IQR(data.Calories)\ndata\n\n#replace all the outliers with mean\ndata.Pulse = data.Pulse.fillna(value = data.Pulse.mean())\ndata.Maxpulse = data.Maxpulse.fillna(value = data.Maxpulse.mean())\ndata.Calories = data.Calories.fillna(value = data.Calories.mean())\ndata"
+      }
+    ],
+    "images": [],
+    "note": "Q1 的三小题和 Q2 的两步骤分别共用一个原始代码单元。Q2 原代码读取 exercise.csv，网页练习使用 data.csv。"
+  },
+  "w11-assignment-q2b": {
+    "kind": "code",
+    "source": "Week 11 Assignment solution.html",
+    "source_url": "/assignments/11/Week%2011%20Assignment%20solution.html",
+    "locator": "代码单元 2",
+    "source_sha256": "c51a0b050248a8a31daedfb41971a928c47013f2a53c46329f09699830b552ba",
+    "sections": [
+      {
+        "heading": "",
+        "text": "import pandas as pd\nimport numpy as np\n\ndata = pd.read_csv(\"exercise.csv\")\nprint(data)\nprint(data.describe())\n\n#replace all the outliers \ndef calculate_IQR(column):\n    Q1 = column.quantile(0.25)\n    print(Q1)\n    Q3 = column.quantile(0.75)\n    print(Q3)\n    IQR = Q3 - Q1\n    print(IQR)\n    lower_bound =  Q1 - IQR*1.5\n    print(lower_bound)\n    upper_bound = Q3 + IQR*1.5\n    print(upper_bound)\n    return column.map(lambda x: None if x < lower_bound or x > upper_bound else x)\n\n\ndata.Pulse = calculate_IQR(data.Pulse)\ndata.Maxpulse = calculate_IQR(data.Maxpulse)\ndata.Calories = calculate_IQR(data.Calories)\ndata\n\n#replace all the outliers with mean\ndata.Pulse = data.Pulse.fillna(value = data.Pulse.mean())\ndata.Maxpulse = data.Maxpulse.fillna(value = data.Maxpulse.mean())\ndata.Calories = data.Calories.fillna(value = data.Calories.mean())\ndata"
+      }
+    ],
+    "images": [],
+    "note": "Q1 的三小题和 Q2 的两步骤分别共用一个原始代码单元。Q2 原代码读取 exercise.csv，网页练习使用 data.csv。"
+  },
+  "w12-assignment-q1": {
+    "kind": "code",
+    "source": "Week 12 Assignment Solution.html",
+    "source_url": "/assignments/12/Week%2012%20Assignment%20Solution.html",
+    "locator": "代码单元 1 / 代码单元 2",
+    "source_sha256": "5de5216bc12f453b3cf791a0957aabcd5fb759793927a39b9a7b3c6d258a9ca7",
+    "sections": [
+      {
+        "heading": "原参考解答",
+        "text": "#Q1 solution\nimport pandas as pd\nimport numpy as np\n\ndf = pd.read_csv(\"movie.csv\")\naverage_ratings = df.groupby(\"Movie\")[\"Rating\"].mean()\ntotal_votes = df.groupby(\"Movie\")[\"Votes\"].sum()\n\ndf[\"Average_Ratings\"] = df[\"Movie\"].map(average_ratings)\ndf[\"Total_Votes\"] = df[\"Movie\"].map(total_votes)\n\ndf = df.drop_duplicates()\n\ndf[\"Popularity_Scores\"] = df[\"Average_Ratings\"] * np.log(df[\"Total_Votes\"])\n\nprint(df)"
+      },
+      {
+        "heading": "原文件中的另一种解法",
+        "text": "#Q1 alternative solution\nimport pandas as pd\nimport numpy as np\n\ndf = pd.read_csv(\"movie.csv\")\naverage_ratings = df.groupby(\"Movie\")[\"Rating\"].mean()\ntotal_votes = df.groupby(\"Movie\")[\"Votes\"].sum()\n\ndf[\"Average_Ratings\"] = df[\"Movie\"].map(average_ratings)\ndf[\"Total_Votes\"] = df[\"Movie\"].map(total_votes)\n\ndf[\"Popularity_Scores\"] = df[\"Average_Ratings\"] * np.log(df[\"Total_Votes\"])\n\nresult_df = df[[\"Movie\", \"Genre\", \"Average_Ratings\", \"Total_Votes\", \"Popularity_Scores\"]].drop_duplicates()\nprint(result_df)"
+      }
+    ],
+    "images": [],
+    "note": "Q1 原文件提供两种写法。第二种先选题目要求的五列再去重，与网页题目的输出对应。"
+  },
+  "w12-assignment-q2": {
+    "kind": "code",
+    "source": "Week 12 Assignment Solution.html",
+    "source_url": "/assignments/12/Week%2012%20Assignment%20Solution.html",
+    "locator": "代码单元 3",
+    "source_sha256": "5de5216bc12f453b3cf791a0957aabcd5fb759793927a39b9a7b3c6d258a9ca7",
+    "sections": [
+      {
+        "heading": "",
+        "text": "#Q2 solution\nimport numpy as np\n\nnumbers = [15, 22, 30, 47, 55, 61, 72, 88, 91, 100]\narr = np.array(numbers)\n\ndef process_array(arr):\n    for i in range(len(arr)):\n        if arr[i] % 5 == 0:\n            arr[i] = 0\n        elif arr[i] > 50:\n            arr[i] = -1\n\nprocess_array(arr)\nsum_arr = arr.sum()\nprint(\"The sum of the modified array is: {}\".format(sum_arr))"
+      }
+    ],
+    "images": [],
+    "note": ""
+  },
+  "w2-assignment-q1": {
+    "kind": "code",
+    "source": "IS5312-Feedbacks to Assignment Week 2.pptx",
+    "source_url": "/assignments/2/IS5312-Feedbacks%20to%20Assignment%20Week%202.pptx",
+    "locator": "反馈 PPT",
+    "source_sha256": "cd6c9fd1ae2bf8b2dfac9db7262e10dcee370033aa2b7bbc1ff30d59d9b46579",
+    "sections": [
+      {
+        "heading": "反馈截图代码转录",
+        "text": "# Get total seconds from user\ntotal_seconds = int(input(\"Enter total seconds: \"))\n\n# Convert to hours, minutes, and seconds\nhours = total_seconds // 3600\nremaining_seconds = total_seconds % 3600\nminutes = remaining_seconds // 60\nseconds = remaining_seconds % 60\n\n# Display the result\nprint(f\"The time is {hours} hours, {minutes} minutes, and {seconds} seconds.\")"
+      }
+    ],
+    "images": [
+      "/teacher-feedback/week2-image5.png"
+    ],
+    "note": "代码从反馈 PPT 截图转录，弯引号已转为 Python 半角引号。"
+  },
+  "w2-assignment-q2": {
+    "kind": "code",
+    "source": "IS5312-Feedbacks to Assignment Week 2.pptx",
+    "source_url": "/assignments/2/IS5312-Feedbacks%20to%20Assignment%20Week%202.pptx",
+    "locator": "反馈 PPT",
+    "source_sha256": "cd6c9fd1ae2bf8b2dfac9db7262e10dcee370033aa2b7bbc1ff30d59d9b46579",
+    "sections": [
+      {
+        "heading": "反馈截图代码转录",
+        "text": "c = 3000*2\nr = float(input(\"Enter your target ANNUAL rate of return(without the % sign): \"))/12\nn = 5*12\nMPF = round(c*(pow(1+r,n)-1)/r,2)\nMILLIONMPF = round(MPF/1000000,1)\nprint(\"With a total monthly contribution of $6000, your MPF will worth $\" + str(MPF) + \" after 5 years.\")\nprint(\"That is about \" + str(MILLIONMPF) + \" million(s).\")"
+      }
+    ],
+    "images": [
+      "/teacher-feedback/week2-image6.png"
+    ],
+    "note": "代码从反馈 PPT 截图转录，引号已统一。原式在年收益率为 0 时会除以 0，网页判题版单独处理这个输入。"
+  },
+  "w4-assignment-q1.2": {
+    "kind": "feedback",
+    "source": "IS5312-Feedbacks to Assignment Week 4.pptx",
+    "source_url": "/assignments/4/IS5312-Feedbacks%20to%20Assignment%20Week%204.pptx",
+    "locator": "反馈 PPT",
+    "source_sha256": "bea91166d0b2b72e8c65732206147acb27c9f75e7a939cdb40517e44bf7887be",
+    "sections": [],
+    "images": [
+      "/teacher-feedback/week4-image8.png",
+      "/teacher-feedback/week4-image9.png"
+    ],
+    "note": "原图同时给出随机数准备与质数筛选。图中的 len(prime_num)>1 会漏掉恰好只有一个质数的情形；网页判题仍会检查这类边界。"
+  },
+  "w4-assignment-q1.3": {
+    "kind": "feedback",
+    "source": "IS5312-Feedbacks to Assignment Week 4.pptx",
+    "source_url": "/assignments/4/IS5312-Feedbacks%20to%20Assignment%20Week%204.pptx",
+    "locator": "反馈 PPT",
+    "source_sha256": "bea91166d0b2b72e8c65732206147acb27c9f75e7a939cdb40517e44bf7887be",
+    "sections": [],
+    "images": [
+      "/teacher-feedback/week4-image10.png"
+    ],
+    "note": "这一段接在前两步后执行，lst 与 prime_num 来自前面的随机抽样和质数筛选。"
+  },
+  "w5-assignment-ex1": {
+    "kind": "feedback",
+    "source": "IS5312-Feedbacks to Assignment Week 5.pptx",
+    "source_url": "/assignments/5/IS5312-Feedbacks%20to%20Assignment%20Week%205.pptx",
+    "locator": "反馈 PPT",
+    "source_sha256": "42c9656a2862bdfb1564211a1b3e69acf1729bf162a5d1f7c5c0544951c136ae",
+    "sections": [],
+    "images": [
+      "/teacher-feedback/week5-image3.png",
+      "/teacher-feedback/week5-image4.png"
+    ],
+    "note": "反馈解释 isalpha() 可以排除空格，但没有给出本题完整参考代码。"
+  },
+  "w5-assignment-ex2": {
+    "kind": "feedback",
+    "source": "IS5312-Feedbacks to Assignment Week 5.pptx",
+    "source_url": "/assignments/5/IS5312-Feedbacks%20to%20Assignment%20Week%205.pptx",
+    "locator": "反馈 PPT",
+    "source_sha256": "42c9656a2862bdfb1564211a1b3e69acf1729bf162a5d1f7c5c0544951c136ae",
+    "sections": [],
+    "images": [],
+    "note": "当前提供的 Week 5 反馈 PPT 没有给出本题完整参考代码。"
+  },
+  "w5-assignment-ex3": {
+    "kind": "feedback",
+    "source": "IS5312-Feedbacks to Assignment Week 5.pptx",
+    "source_url": "/assignments/5/IS5312-Feedbacks%20to%20Assignment%20Week%205.pptx",
+    "locator": "反馈 PPT",
+    "source_sha256": "42c9656a2862bdfb1564211a1b3e69acf1729bf162a5d1f7c5c0544951c136ae",
+    "sections": [],
+    "images": [
+      "/teacher-feedback/week5-image5.png"
+    ],
+    "note": "反馈提供题面与示例输出，没有给出本题完整参考代码。"
+  },
+  "w5-assignment-ex4": {
+    "kind": "feedback",
+    "source": "IS5312-Feedbacks to Assignment Week 5.pptx",
+    "source_url": "/assignments/5/IS5312-Feedbacks%20to%20Assignment%20Week%205.pptx",
+    "locator": "反馈 PPT",
+    "source_sha256": "42c9656a2862bdfb1564211a1b3e69acf1729bf162a5d1f7c5c0544951c136ae",
+    "sections": [],
+    "images": [
+      "/teacher-feedback/week5-image6.png",
+      "/teacher-feedback/week5-image9.png",
+      "/teacher-feedback/week5-image10.png"
+    ],
+    "note": "反馈给出最低分的正确写法 min(topScorers.values())，其余小问没有完整代码。"
+  },
+  "w5-assignment-ex5": {
+    "kind": "feedback",
+    "source": "IS5312-Feedbacks to Assignment Week 5.pptx",
+    "source_url": "/assignments/5/IS5312-Feedbacks%20to%20Assignment%20Week%205.pptx",
+    "locator": "反馈 PPT",
+    "source_sha256": "42c9656a2862bdfb1564211a1b3e69acf1729bf162a5d1f7c5c0544951c136ae",
+    "sections": [],
+    "images": [],
+    "note": "当前提供的 Week 5 反馈 PPT 没有给出本题完整参考代码。"
+  }
+}
