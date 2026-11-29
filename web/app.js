@@ -368,9 +368,13 @@ function showQuestion(question) {
     </div>
     <div class="lesson-page-content">
       <p class="lead">${escape(question.prompt)}</p>
-      ${question.mode === '课后作业' ? `<p class="caption">${t(`来源为第 ${question.week} 周作业。网页以函数返回值判题，原题的打印格式见 Word。`, `Adapted from the Week ${question.week} assignment. Grading uses function return values. See the Word handout for the original print format.`)}</p>
+      ${question.mode === '课后作业' ? `<p class="caption">${question.kind === 'program'
+        ? t(`来源为第 ${question.week} 周作业。使用给定变量完成脚本，并用 print() 输出。老师原题中的交互格式可在 Word 和「老师原解」查看。`, `Adapted from the Week ${question.week} assignment. Write a script using the given variables and print the result. See the Word handout and teacher solution for the original interaction format.`)
+        : question.kind === 'script' ? t('使用 input() 读取数据，按题目要求打印。右侧「标准输入」的每一行供一次 input() 读取。', 'Use input() and print the required output. Each line in Standard input supplies one input() call.')
+        : t(`来源为第 ${question.week} 周作业。网页以函数返回值判题，原题的打印格式见 Word。`, `Adapted from the Week ${question.week} assignment. Grading uses function return values. See the Word handout for the original print format.`)}</p>
         <details><summary>${t('查看原题与附件', 'Original files and attachments')}</summary>${assignmentResources()}</details>` : ''}
-      ${question.signature ? `<pre class="sample">${escape(question.signature)}</pre>${question.week < 5 ? `<p class="caption">${t('第一行已经写好。把代码写在缩进内，用 return 交出结果。第 5 周会系统讲解函数。', 'The function header is provided. Indent your code and use return to give back the result. Week 5 covers functions.')}</p>` : ''}` : ''}
+      ${question.kind === 'program' ? `<p class="caption">${t('使用题目给定的变量计算，并用 print() 输出结果。提交时会用多组变量值检查同一段脚本。', 'Use the given variables and print the result. Submission tests the same script with multiple sets of values.')}</p>` : ''}
+      ${question.signature ? `<pre class="sample">${escape(question.signature)}</pre>` : ''}
       ${question.samples.length ? `<section class="work-section">
         <h2>${t('公开样例', 'Public example')}</h2>
         ${!finished ? `<p class="caption">${t('「运行」只检查当前输入。「提交判题」会用题库里的各组输入运行同一段代码，可能包含额外用例。', 'Run checks the current input. Submit uses all grading cases, including any extra inputs.')}</p>` : ''}
@@ -414,7 +418,10 @@ function showHint(response) {
         ${section.heading ? `<h3>${escape(section.heading)}</h3>` : ''}
         <pre ${index === 0 ? 'id="hint-text"' : ''} class="hint-text">${escape(section.text)}</pre>`).join('')}
       ${response.images.map((src) => `<a href="${src}" target="_blank" rel="noopener"><img class="teacher-reference-image" src="${src}" alt="${t('老师反馈 PPT 中的原始图片', 'Original image from the teacher feedback slides')}"></a>`).join('')}
-      <p class="caption">${t('网页提交使用 solve() 返回值，可切换「网页判题版」查看对应写法。', 'Web submissions use a solve() return value. Open the Web grading version to see the matching interface.')}</p>`;
+      <p class="caption">${questions[activeQuestion].kind === 'program'
+        ? t('网页提交使用题目给定变量，直接写脚本并 print()。可切换「网页判题版」查看对应写法。', 'For web submissions, write a script using the given variables and print the result. Open the Web grading version for an example.')
+        : questions[activeQuestion].kind === 'script' ? t('这题可以按老师的 input() 和 print() 写法作答。', 'This exercise accepts the teacher’s input() and print() approach.')
+        : t('网页提交使用 solve() 返回值，可切换「网页判题版」查看对应写法。', 'Web submissions use a solve() return value. Open the Web grading version to see the matching interface.')}</p>`;
   } else {
     content.innerHTML = `<pre id="hint-text" class="hint-text">${escape(response.text)}</pre>`;
   }
@@ -449,7 +456,17 @@ function workspace(configuration) {
   const lessonFiles = lessonId ? lesson().files : [];
   const session = question?.exam ? currentExam() : null;
   const drafts = session?.drafts || state.drafts;
-  const draft = drafts[key] || {};
+  let draft = drafts[key] || {};
+  const archive = session || state;
+  const oldFormat = !!question?.answer_format && draft.code !== undefined &&
+    draft.answerFormat !== question.answer_format;
+  if (oldFormat && !session?.finished) {
+    (archive.previousDrafts ??= {})[key] ??= draft;
+    delete drafts[key];
+    draft = {};
+    save();
+  }
+  const oldDraft = archive.previousDrafts?.[key];
   const prediction = question?.mode === '预测输出';
   const canEdit = !readOnly;
   const canSubmit = question && !session?.finished;
@@ -461,6 +478,9 @@ function workspace(configuration) {
       ${canEdit ? `<button data-reset>${t('还原', 'Reset')}</button><button data-run>${t('▶ 运行', '▶ Run')}</button>` : ''}
       ${canSubmit ? `<button data-grade class="primary">${t('提交判题', 'Submit')}</button>` : ''}
     </div></div>
+    ${oldFormat || oldDraft ? `<p class="caption">${t('本题已改为脚本作答，旧函数草稿已保留。', 'This question now uses a script. Your earlier function draft has been preserved.')}
+      ${oldDraft ? `<button data-previous-draft>${t('查看旧草稿', 'View previous draft')}</button>` : ''}</p>` : ''}
+    ${question?.kind === 'program' ? `<details open class="program-input"><summary>${t('题目给定变量', 'Given variables')}</summary><pre id="program-variables">${escape(question.sample.input)}</pre></details>` : ''}
     <div class="editor-frame"><pre class="line-numbers" id="numbers" aria-hidden="true"></pre><textarea id="editor" aria-label="${t('Python 代码', 'Python code')}" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" ${readOnly ? 'readonly' : ''}></textarea></div>
     ${prediction ? `<label class="form-label" for="answer">${t('你预测的完整输出', 'Your predicted output')}</label><textarea id="answer" class="answer" spellcheck="false" autocomplete="off"></textarea>` : ''}
     ${hasInput ? `<details ${question?.input ? 'open' : ''}><summary>${t('标准输入 stdin', 'Standard input (stdin)')}</summary><label class="form-label" for="stdin">${t('每行一次 input()', 'One input() per line')}${question ? t(' · 仅用于「运行」', ' · Run only') : ''}</label><textarea id="stdin" class="stdin" rows="2" ${readOnly ? 'readonly' : ''}></textarea></details>` : ''}
@@ -573,7 +593,10 @@ function gradeMessage(result, question) {
 }
 
 function payload() {
-  return {code: $('editor').value, input: $('stdin')?.value ?? '', answer: $('answer')?.value ?? ''};
+  return {
+    code: $('editor').value, input: $('stdin')?.value ?? '', answer: $('answer')?.value ?? '',
+    ...(panel.question?.answer_format ? {answerFormat: panel.question.answer_format} : {}),
+  };
 }
 
 function refreshFeedback(animate = false) {
@@ -617,7 +640,13 @@ async function execute(action) {
   const session = question?.exam ? currentExam() : null;
   const input = payload();
   const data = {id: question?.id, lesson_id: lessonId, ...input};
-  if (action === 'review') Object.assign(data, session.results[key].submission, {review: true});
+  if (action === 'review') {
+    const submission = session.results[key].submission;
+    Object.assign(data, submission, {
+      review: true,
+      legacy_function: question.kind === 'program' && submission.answerFormat !== question.answer_format,
+    });
+  }
   running = true;
   const busyButton = document.querySelector(action === 'run' ? '[data-run]' : '[data-grade]');
   busyButton?.classList.add('is-running');
@@ -780,6 +809,11 @@ document.addEventListener('click', async (event) => {
     if ('run' in dataset) return execute('run');
     if ('grade' in dataset) return execute('grade');
     if ('review' in dataset) return execute('review');
+    if ('previousDraft' in dataset) {
+      const archive = panel.question?.exam ? currentExam() : state;
+      return dialog(t('旧函数草稿', 'Previous function draft'),
+        '<pre>' + escape(archive.previousDrafts[panel.key].code) + '</pre>');
+    }
     if (dataset.sampleInput !== undefined) {
       const input = $('stdin');
       input.value = panel.question.samples[Number(dataset.sampleInput)].stdin;

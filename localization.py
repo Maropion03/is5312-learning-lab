@@ -4,10 +4,14 @@ from pathlib import Path
 import re
 
 from week_12 import ENGLISH as WEEK_12_ENGLISH
+from program_text import english_program_prompt, program_prompt
 
 
 ENGLISH = json.loads((Path(__file__).parent / 'locales/en.json').read_text(encoding='utf-8'))
 ENGLISH.update(WEEK_12_ENGLISH)
+ENGLISH.update({program_prompt(zh): english_program_prompt(en) for zh, en in list(ENGLISH.items())
+                if program_prompt(zh) != zh})
+ENGLISH['程序修改了题目要求保留的原始数据。'] = 'Your program changed data that the question asks you to preserve.'
 DISPLAY_FIELDS = {'title', 'description', 'guide', 'goal', 'concept', 'pitfall',
                   'explanation', 'question', 'why', 'prompt', 'text', 'error'}
 
@@ -23,7 +27,8 @@ def localize(value, language):
         return [localize(item, language) for item in value]
     if isinstance(value, dict):
         return {
-            key: display_text(key, item) if key in DISPLAY_FIELDS and isinstance(item, str)
+            key: item if key == 'variables'
+            else display_text(key, item) if key in DISPLAY_FIELDS and isinstance(item, str)
             else localize(item, language)
             for key, item in value.items()
         }

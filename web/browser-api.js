@@ -38,7 +38,7 @@ function localizeResult(result, language) {
   const error = result.error
     .replace(/^第 (\d+) 行 · /gm, 'Line $1 · ')
     .replace('函数修改了输入。请返回新对象，并保留传入对象的内容。', 'Your function changed the input. Return a new object and leave the input intact.');
-  return {...result, error};
+  return {...result, error: error.replace('程序修改了题目要求保留的原始数据。', 'Your program changed data that the question asks you to preserve.')};
 }
 
 export async function browserApi(action, data, language) {
@@ -94,7 +94,7 @@ export async function browserApi(action, data, language) {
       actual: answer, expected: cases[0].label, error: '',
     }];
   } else {
-    results = await execute({code: data.code, kind, cases, files, preserve});
+    results = await execute({code: data.code, kind, cases, files, preserve, legacy_function: !!data.legacy_function});
   }
   const index = results.findIndex((result) => !result.passed);
   let failure = index < 0 ? null : {number: index + 1, ...localizeResult(results[index], language)};

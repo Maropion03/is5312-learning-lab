@@ -29,9 +29,11 @@ EXTRAS = {week: [] for week in TOPICS}
 MOCK = []
 
 
-def task(prompt, parameters, body, cases, *, kind='function', inputs='', files=None, public_cases=1):
-    code = body if kind == 'script' else f'def solve({parameters}):\n' + '\n'.join('    ' + line for line in body.splitlines())
-    return dict(prompt=prompt, code=code, cases=cases, kind=kind, input=inputs, files=files or {}, public_cases=public_cases)
+def task(prompt, parameters, body, cases, *, kind='function', inputs='', files=None, public_cases=1, literal_output=True, answer_format=''):
+    code = f'def solve({parameters}):\n' + '\n'.join('    ' + line for line in body.splitlines()) if kind == 'function' else body
+    return dict(prompt=prompt, code=code, cases=cases, kind=kind, input=inputs, files=files or {},
+                public_cases=public_cases, parameters=parameters, literal_output=literal_output,
+                answer_format=answer_format)
 
 
 def T(week, title, guide, demo, mistake, practice, exam):

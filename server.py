@@ -18,8 +18,9 @@ COURSE_PAYLOAD = {'weeks': COURSE, 'mock': MOCK_EXAM, 'lab_sample': LAB_SAMPLE, 
 ENGLISH_COURSE = localize(COURSE_PAYLOAD, 'en')
 
 
-def run_python(code, kind, cases, files, preserve=False, *, include_chart=False):
-    payload = dict(code=code, kind=kind, cases=cases, files=files, preserve=preserve, include_chart=include_chart)
+def run_python(code, kind, cases, files, preserve=False, *, include_chart=False, legacy_function=False):
+    payload = dict(code=code, kind=kind, cases=cases, files=files, preserve=preserve,
+                   include_chart=include_chart, legacy_function=legacy_function)
     try:
         result = subprocess.run(
             [sys.executable, '-I', str(ROOT / 'runner.py')],
@@ -124,7 +125,10 @@ class Handler(SimpleHTTPRequestHandler):
             guess = request['answer'].replace('\r\n', '\n').rstrip('\n')
             results = [dict(passed=guess == cases[0]['expected'], input='预测输出', actual=guess, expected=cases[0]['label'], error='')]
         else:
-            results = run_python(request['code'], question['kind'], cases, question['all_files'], question['preserve'])
+            results = run_python(
+                request['code'], question['kind'], cases, question['all_files'], question['preserve'],
+                legacy_function=bool(request.get('legacy_function')),
+            )
         passed = sum(item['passed'] for item in results)
         failure = next(({'number': index, **item} for index, item in enumerate(results, 1) if not item['passed']), None)
         if question['exam'] and not request.get('review') and failure:

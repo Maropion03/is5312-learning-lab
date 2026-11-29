@@ -60,9 +60,9 @@ lesson(1, ('识别特征与标签', 'Identify features and labels'),
        ('去掉一列特征，观察哪些输出会变。','Remove one feature and see which values change.'),
        ('行数和标签集合不变，特征数会从 2 变到 1。','Only the number of features changes, from two to one.'),
        task('从字典中取出指定特征，按 features 的顺序返回值。','Return values from the dictionary in the order specified by features.',
-            'record, features','return [record[name] for name in features]',[({'age':21,'pay':6},['pay','age']),({'x':1},[])]),
+            'record, features','print([record[name] for name in features])',[({'age':21,'pay':6},['pay','age']),({'x':1},[])], kind='program'),
        task('每条记录是 [年龄, 月收入, 流失标签]。返回 [X, y]。','Each row contains age, income, and an attrition label. Return [X, y].',
-            'rows','return [[row[:2] for row in rows], [row[2] for row in rows]]',[([[21,3000,'No'],[30,4000,'Yes']],),([],)]))
+            'rows','print([[row[:2] for row in rows], [row[2] for row in rows]])',[([[21,3000,'No'],[30,4000,'Yes']],),([],)], kind='program'))
 
 lesson(2, ('分类编码与缺失值', 'Categorical encoding and missing values'),
        ('无序分类特征可做独热编码，数值缺失可用训练数据的中位数填补。', 'Use one-hot encoding for nominal features and the training median to fill missing numeric values.'),
@@ -73,9 +73,9 @@ lesson(2, ('分类编码与缺失值', 'Categorical encoding and missing values'
        ('把第一人的年龄改为 10，重新计算中位数。','Set the first age to 10 and recompute the median.'),
        ('两个有效年龄 10 和 40 的中位数是 25。','The median of the two valid ages, 10 and 40, is 25.'),
        task('给定一列数字，None 表示缺失，且至少有一个有效值。用中位数填补并返回列表。','Fill None entries with the median of the available numbers. Return a list. At least one value is valid.',
-            'values','import pandas as pd\ns = pd.Series(values, dtype=float)\nreturn s.fillna(s.median()).tolist()', [([20,None,40],),([None,5,5],)]),
+            'values','import pandas as pd\ns = pd.Series(values, dtype=float)\nprint(s.fillna(s.median()).tolist())', [([20,None,40],),([None,5,5],)], kind='program'),
        task('将 No 编码为 0、Yes 编码为 1，保持输入顺序。','Encode No as 0 and Yes as 1 in input order.',
-            'labels','return [int(label == "Yes") for label in labels]',[(['No','Yes','No'],),([],),(['Yes'],)]))
+            'labels',"print([int(label == 'Yes') for label in labels])",[(['No','Yes','No'],),([],),(['Yes'],)], kind='program'))
 
 lesson(3, ('划分数据并训练决策树', 'Split the data and train a decision tree'),
        ('训练集拟合模型，测试集留作验收。决策树的 max_depth 控制树的深度。', 'Fit on the training set and evaluate on the held-out test set. max_depth limits tree depth.'),
@@ -86,10 +86,10 @@ lesson(3, ('划分数据并训练决策树', 'Split the data and train a decisio
        ('把最大深度改为 1，测试集大小会变吗？','Set max_depth to one. Does the test set size change?'),
        ('只改变模型约束，测试划分仍相同。','Only the model constraint changes. The split stays the same.'),
        task('给定一维训练特征 x、类别 y 和待预测输入。训练深度为 1 的决策树，随机种子 7，返回预测类别列表。','Fit a decision tree with depth one and seed 7 to the one-dimensional x and class labels y. Return a list of predictions.',
-            'x, y, values','from sklearn.tree import DecisionTreeClassifier\nmodel = DecisionTreeClassifier(max_depth=1, random_state=7)\nreturn model.fit([[v] for v in x], y).predict([[v] for v in values]).tolist()',
-            [([1,2,8,9],[0,0,1,1],[2,9]),([10,20,30,40],['N','N','Y','Y'],[11,39])]),
+            'x, y, values','from sklearn.tree import DecisionTreeClassifier\nmodel = DecisionTreeClassifier(max_depth=1, random_state=7)\nprint(model.fit([[v] for v in x], y).predict([[v] for v in values]).tolist())',
+            [([1,2,8,9],[0,0,1,1],[2,9]),([10,20,30,40],['N','N','Y','Y'],[11,39])], kind='program'),
        task('给定样本数 n 与测试记录索引，返回其余训练索引，按升序排列。','Given n samples and the test indices, return the remaining training indices in ascending order.',
-            'n, test','return [i for i in range(n) if i not in set(test)]',[(5,[1,3]),(3,[]),(1,[0])]))
+            'n, test','print([i for i in range(n) if i not in set(test)])',[(5,[1,3]),(3,[]),(1,[0])], kind='program'))
 
 lesson(4, ('逻辑回归与分类阈值', 'Logistic regression and classification thresholds'),
        ('逻辑回归给出类别概率。阈值决定哪些概率转成正类。', 'Logistic regression estimates class probabilities. The threshold converts positive-class probabilities into labels.'),
@@ -100,9 +100,9 @@ lesson(4, ('逻辑回归与分类阈值', 'Logistic regression and classificatio
        ('把阈值提高到 0.99，预测会如何变化？','Raise the threshold to 0.99 and check the predictions.'),
        ('本例两个样本都达不到新阈值。','Neither sample reaches the new threshold.'),
        task('给定正类概率列表，返回 0/1 标签，等于阈值时记为 1。','Convert positive-class probabilities to 0/1 labels. A probability equal to the threshold becomes 1.',
-            'probabilities, cutoff','return [int(p >= cutoff) for p in probabilities]',[([.1,.5,.8],.5),([1,0],1),([],.3)]),
+            'probabilities, cutoff','print([int(p >= cutoff) for p in probabilities])',[([.1,.5,.8],.5),([1,0],1),([],.3)], kind='program'),
        task('给定 [[负类概率, 正类概率], ...]，返回每行的正类概率。','Given rows [negative-class probability, positive-class probability], return the positive probability in each row.',
-            'rows','return [row[1] for row in rows]',[([[.9,.1],[.2,.8]],),([],)]))
+            'rows','print([row[1] for row in rows])',[([[.9,.1],[.2,.8]],),([],)], kind='program'))
 
 lesson(5, ('混淆矩阵、F1 与 ROC', 'Confusion matrix, F1, and ROC'),
        ('混淆矩阵行是真值，列是预测。Recall 衡量实际正类找回多少。ROC 用概率扫描阈值。', 'The confusion matrix uses actual classes as rows and predictions as columns. Recall measures how many actual positives were found. ROC varies the threshold over scores.'),
@@ -113,9 +113,9 @@ lesson(5, ('混淆矩阵、F1 与 ROC', 'Confusion matrix, F1, and ROC'),
        ('如果预测全部正确，混淆矩阵的非对角线会怎样？','If all predictions are correct, what happens off the diagonal?'),
        ('两种错误计数都变成 0，召回率为 1。','Both error counts become zero and recall becomes one.'),
        task('给定二元真值与预测，返回混淆矩阵 [[TN, FP],[FN, TP]]。','Return the binary confusion matrix [[TN, FP], [FN, TP]].',
-            'actual, predicted','from sklearn.metrics import confusion_matrix\nreturn confusion_matrix(actual,predicted,labels=[0,1]).tolist()',[([0,0,1,1],[0,1,0,1]),([0,0],[0,0])]),
+            'actual, predicted','from sklearn.metrics import confusion_matrix\nprint(confusion_matrix(actual, predicted, labels=[0, 1]).tolist())',[([0,0,1,1],[0,1,0,1]),([0,0],[0,0])], kind='program'),
        task('给定 TP、FP、FN，返回 [精确率, 召回率, F1]，保留四位。分母为 0 的项返回 0。','Given TP, FP, and FN, return [precision, recall, F1], rounded to four decimal places. Use zero when a denominator is zero.',
-            'tp, fp, fn','return [round(tp/(tp+fp),4) if tp+fp else 0, round(tp/(tp+fn),4) if tp+fn else 0, round(2*tp/(2*tp+fp+fn),4) if 2*tp+fp+fn else 0]',[(2,1,3),(0,0,0),(3,0,0)]))
+            'tp, fp, fn','print([round(tp / (tp + fp), 4) if tp + fp else 0, round(tp / (tp + fn), 4) if tp + fn else 0, round(2 * tp / (2 * tp + fp + fn), 4) if 2 * tp + fp + fn else 0])',[(2,1,3),(0,0,0),(3,0,0)], kind='program'))
 
 lesson(6, ('线性回归与误差', 'Linear regression and prediction error'),
        ('线性回归预测连续值。MSE 平均平方误差，RMSE 开平方回到目标单位，R² 可与均值基线比较。', 'Linear regression predicts a continuous target. MSE averages squared errors. RMSE restores target units. R² compares against a mean baseline.'),
@@ -126,6 +126,6 @@ lesson(6, ('线性回归与误差', 'Linear regression and prediction error'),
        ('只输出 MSE 时，数字与单位如何变化？','Print MSE instead. How do the scale and units change?'),
        ('数值变成 RMSE 的平方，单位也平方。','Both the magnitude and the units are squared.'),
        task('给定等长非空的实际值和预测值，返回 [MSE, RMSE]，均保留四位。','Given nonempty lists of actual and predicted values of equal length, return [MSE, RMSE] rounded to four places.',
-            'actual, predicted','from sklearn.metrics import mean_squared_error\nmse = mean_squared_error(actual,predicted)\nreturn [round(float(mse),4),round(float(mse)**.5,4)]',[([1,4],[2,2]),([3],[3])]),
+            'actual, predicted','from sklearn.metrics import mean_squared_error\nmse = mean_squared_error(actual, predicted)\nprint([round(float(mse), 4), round(float(mse) ** 0.5, 4)])',[([1,4],[2,2]),([3],[3])], kind='program'),
        task('用一维 x 与 y 拟合线性回归，预测 values，返回四位小数的列表。','Fit linear regression to one-dimensional x and y, then predict values and round each result to four places.',
-            'x, y, values','from sklearn.linear_model import LinearRegression\nmodel = LinearRegression().fit([[v] for v in x], y)\nreturn model.predict([[v] for v in values]).round(4).tolist()',[([1,2,3],[3,5,7],[0,4]),([0,1,2],[4,4,4],[8])]))
+            'x, y, values','from sklearn.linear_model import LinearRegression\nmodel = LinearRegression().fit([[v] for v in x], y)\nprint(model.predict([[v] for v in values]).round(4).tolist())',[([1,2,3],[3,5,7],[0,4]),([0,1,2],[4,4,4],[8])], kind='program'))
