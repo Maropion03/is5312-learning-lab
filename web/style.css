@@ -880,6 +880,13 @@ dialog:has(#teacher-solution) { width: min(1100px, calc(100vw - 32px)); }
   background: var(--code-bg);
   font-family: var(--mono);
 }
+.data-files { margin: 16px 0; }
+.data-files h2 { margin: 0 0 6px; font-size: 15px; }
+.data-files p { margin: 0 0 8px; }
+.data-file + .data-file { margin-top: 12px; }
+.data-file a { text-decoration: underline; overflow-wrap: anywhere; }
+.data-file details { margin-top: 6px; }
+.data-file pre { overflow: auto; white-space: pre; }
 
 /* Mistral Editorial Cards */
 .content section.work-section, .content .row.work-section {

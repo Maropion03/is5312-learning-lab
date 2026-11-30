@@ -64,7 +64,7 @@ def write_json(path, value):
 
 
 def write_course(static, python_version):
-    from assignment_materials import DOWNLOADS, SAMPLE_FILES
+    from assignment_materials import DOWNLOADS, EXAMPLE_DOWNLOADS, SAMPLE_FILES
     from bank import COURSE, LAB_SAMPLE, LESSON_FILES, MOCK_EXAM, QUESTIONS
     from localization import translate, localize
     from teacher_solutions import teacher_hint
@@ -73,6 +73,10 @@ def write_course(static, python_version):
         target = static / 'assignments' / key
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(source, target)
+    for key, contents in EXAMPLE_DOWNLOADS.items():
+        target = static / 'assignments' / key
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(contents.encode('utf-8'))
 
     directory = static / 'course'
     directory.mkdir()

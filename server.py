@@ -9,7 +9,7 @@ import sys
 from urllib.parse import parse_qs, quote, unquote, urlsplit
 
 from interactive_run import InteractiveRun, RUNS
-from assignment_materials import DOWNLOADS, SAMPLE_FILES
+from assignment_materials import DOWNLOADS, EXAMPLE_DOWNLOADS, SAMPLE_FILES
 from bank import COURSE, LAB_SAMPLE, LESSON_FILES, MOCK_EXAM, QUESTIONS
 from localization import localize, translate
 from teacher_solutions import teacher_hint
@@ -88,13 +88,18 @@ class Handler(SimpleHTTPRequestHandler):
             course = ENGLISH_COURSE if self.language() == 'en' else COURSE_PAYLOAD
             return self.reply({**course, 'python': sys.version.split()[0]})
         if path.startswith('/assignments/'):
-            source = DOWNLOADS.get(unquote(path.removeprefix('/assignments/')))
-            if source is None or not source.is_file():
+            key = unquote(path.removeprefix('/assignments/'))
+            source = DOWNLOADS.get(key)
+            if key in EXAMPLE_DOWNLOADS:
+                data = EXAMPLE_DOWNLOADS[key].encode('utf-8')
+            elif source is not None and source.is_file():
+                data = source.read_bytes()
+            else:
                 return self.send_error(404)
-            data = source.read_bytes()
+            filename = key.rsplit('/', 1)[-1]
             self.send_response(200)
             self.send_header('Content-Type', 'application/octet-stream')
-            self.send_header('Content-Disposition', "attachment; filename*=UTF-8''" + quote(source.name))
+            self.send_header('Content-Disposition', "attachment; filename*=UTF-8''" + quote(filename))
             self.send_header('Content-Length', str(len(data)))
             self.end_headers()
             return self.wfile.write(data)

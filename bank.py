@@ -2,7 +2,7 @@
 import ast
 
 from assignment_exercises import EXERCISES
-from assignment_materials import MATERIALS, SELF_CHECK
+from assignment_materials import MATERIALS, SELF_CHECK, describe_datasets
 from curriculum import EXTRAS, MOCK, PPT_SOURCES, TOPICS, WEEKS
 from lesson_notes import NOTES
 from runner import case_label, execute, serialize
@@ -68,7 +68,7 @@ def outline(spec, language='zh'):
     return ' → '.join(structures) or '拆开算式，先用样例手算各个中间值，再写成表达式。'
 
 
-def build_lesson(identifier, title, guide, demo):
+def build_lesson(identifier, week, title, guide, demo):
     note = NOTES[identifier]
     before, after = note['edit']
     assert demo.count(before) == 1, identifier
@@ -91,6 +91,7 @@ def build_lesson(identifier, title, guide, demo):
         'goal': note['goal'], 'concept': note['concept'], 'trace': trace,
         'pitfall': note['pitfall'], 'output': output,
         'files': list(files),
+        'data_files': describe_datasets(identifier, week, files),
         'experiment': {
             'code': variation, 'before': before, 'after': after,
             'question': note['question'], 'output': varied_output, 'why': note['why'],
@@ -113,6 +114,9 @@ def build_question(identifier, week, topic, title, mode, spec, *, core=False, ex
         }
         for case in cases[:spec.get('public_cases', 1)]
     ] if mode != '预测输出' else []
+    public_files = {key: value for key, value in spec['files'].items() if key in cases[0]['args']}
+    visible_files = spec['files'] if mode in ('预测输出', '调试') else public_files
+    material_group = 'lab-sample' if exam == 'lab-sample' else week
     question = {
         'id': identifier, 'week': week, 'topic': topic, 'title': title, 'mode': mode,
         'prompt': program_prompt(spec['prompt']) if kind == 'program' else spec['prompt'],
@@ -120,7 +124,8 @@ def build_question(identifier, week, topic, title, mode, spec, *, core=False, ex
         'input': cases[0]['args'][0] if kind == 'script' and cases[0]['args'] else '',
         'sample': samples[0] if samples else None, 'samples': samples,
         'signature': code.split('\n')[0] if kind == 'function' else '',
-        'files': {key: value for key, value in spec['files'].items() if key in cases[0]['args']},
+        'files': public_files,
+        'data_files': describe_datasets(identifier, material_group, visible_files),
     }
     if kind == 'program':
         question['variables'] = cases[0]['variables']
@@ -150,7 +155,7 @@ for week, (title, description) in enumerate(WEEKS, 1):
     for index, topic in enumerate(TOPICS[week], 1):
         base = f'w{week}-{index}'
         name, guide, demo = (topic[key] for key in ('title', 'guide', 'demo'))
-        section['lessons'].append(build_lesson(base, name, guide, demo))
+        section['lessons'].append(build_lesson(base, week, name, guide, demo))
         demonstration = {'prompt':'阅读给出的代码，填写它打印的完整结果。空格和换行会参与判定。', 'code':demo,'kind':'script','cases':[()], 'files':LESSON_FILES.get(base, {})}
         debug = {**demonstration, 'prompt':'修改右侧代码，让它输出题目给定的正确结果。'}
         bug = '\n'.join(demo.split('\n')[:-1] + [topic['mistake']])

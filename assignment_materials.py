@@ -9,6 +9,7 @@ ROOT = Path(os.environ.get('IS5312_ASSIGNMENT_DIR', Path.home() / '分类/下载
 BUNDLED_ROOT = Path(__file__).parent / 'materials/assignments'
 MATERIALS = {}
 DOWNLOADS = {}
+EXAMPLE_DOWNLOADS = {}
 
 ROOT_FILES = {11: (
     'data.csv', 'GDP.csv', 'nba.csv', 'IS5312 week 11_Le.pptx', 'IS5312 week 11.pptx',
@@ -77,3 +78,24 @@ if '12/movie.csv' not in DOWNLOADS:
         'title': '电影评分题数据',
         'text': '原作业引用 movie.csv，当前网页练习提供小型示例数据。',
     }]
+
+
+def describe_datasets(identifier, group, files):
+    """Expose the data for a lesson or public case, using original bytes when available."""
+    datasets = []
+    for name, contents in files.items():
+        key = f'{group}/{name}'
+        source = DOWNLOADS.get(key)
+        original = source is not None and source.read_text(encoding='utf-8-sig') == contents
+        if not original:
+            key = f'examples/{identifier}/{name}'
+            EXAMPLE_DOWNLOADS[key] = contents
+        lines = contents.splitlines()
+        datasets.append({
+            'name': name,
+            'url': '/assignments/' + quote(key),
+            'original': original,
+            'preview': '\n'.join(lines[:6]),
+            'truncated': len(lines) > 6,
+        })
+    return datasets

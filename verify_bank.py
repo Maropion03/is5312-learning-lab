@@ -1,5 +1,6 @@
 """Verify every reference and that incomplete/debug starter code needs editing."""
 import ast
+from assignment_materials import DOWNLOADS, EXAMPLE_DOWNLOADS
 from bank import COURSE, LAB_SAMPLE, LESSON_FILES, MOCK_EXAM, QUESTIONS
 from lesson_notes import NOTES
 from localization import localize
@@ -116,4 +117,16 @@ assert all(item['passed'] for item in run({**payload, 'code': 'print([days // 7,
 assert all(item['passed'] for item in run({**payload, 'code': 'def solve(days):\n    return [days // 7, days % 7]', 'legacy_function': True}))
 assert QUESTIONS['w2-3-write']['kind'] == 'program'
 assert not run(dict(code='print(name + " " + str(amount))', kind='program', cases=QUESTIONS['w2-3-write']['cases'], files={}, preserve=False))[0]['passed']
+
+file_question = QUESTIONS['w4-5-write']
+sample_file, = file_question['data_files']
+assert sample_file['name'] == 'names.txt' and not sample_file['original']
+assert EXAMPLE_DOWNLOADS[sample_file['url'].removeprefix('/assignments/')] == file_question['files']['names.txt']
+assert all('blank.txt' not in key for key in EXAMPLE_DOWNLOADS if '/w4-5-write/' in key)
+
+if 'lab-sample/Pokenom.csv' in DOWNLOADS:
+    original, = QUESTIONS['lab-sample-q4.1']['data_files']
+    assert original['original'] and original['url'] == '/assignments/lab-sample/Pokenom.csv'
+    assert original['truncated'] and len(original['preview'].splitlines()) == 6
+
 print(f'{len(QUESTIONS)} 道题，{total} 组参考用例，检查通过。')

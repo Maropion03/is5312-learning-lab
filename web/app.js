@@ -279,6 +279,25 @@ function resourceList(files) {
   return `<ul>${files.map((file) => `<li>${label(file.label)} · <a href="${file.url}" download="${escape(file.name)}">${escape(file.name)}</a></li>`).join('')}</ul>`;
 }
 
+function datasetPanel(files) {
+  if (!files.length) return '';
+  const title = t('数据文件', 'Data files');
+  return `<section class="data-files" aria-label="${title}">
+    <h2>${title}</h2>
+    <p class="caption">${t('网页已提供同名文件。在 Notebook 中运行时，把下载的文件放到当前工作目录。', 'The website provides these files. To run the code in a notebook, download them to its working directory.')}</p>
+    ${files.map((file) => `<div class="data-file">
+      <div class="actions">
+        <a href="${escape(file.url)}" download="${escape(file.name)}">${t('下载', 'Download')} ${escape(file.name)}</a>
+        <span class="caption">${file.original ? t('课程原文件', 'Original course file') : t('练习样例', 'Practice sample')}</span>
+      </div>
+      <details>
+        <summary>${file.truncated ? t('预览前 6 行', 'Preview first 6 lines') : t('预览内容', 'Preview contents')}</summary>
+        <pre class="sample">${escape(file.preview || t('（空文件）', '(Empty file)'))}</pre>
+      </details>
+    </div>`).join('')}
+  </section>`;
+}
+
 function assignmentResources() {
   const {assignment_files: files, assignment_self_check: checks} = week();
   const teacherSolutions = files.filter((file) => file.label === '参考解答');
@@ -382,6 +401,7 @@ function showQuestion(question) {
     </div>
     <div class="lesson-page-content">
       <p class="lead">${escape(question.prompt)}</p>
+      ${datasetPanel(question.data_files)}
       ${question.mode === '课后作业' ? `<p class="caption">${question.kind === 'program'
         ? t(`来源为第 ${question.week} 周作业。使用给定变量完成脚本，并用 print() 输出。老师原题中的交互格式可在 Word 和「老师原解」查看。`, `Adapted from the Week ${question.week} assignment. Write a script using the given variables and print the result. See the Word handout and teacher solution for the original interaction format.`)
         : question.kind === 'script' ? t('使用 input() 读取数据，按题目要求打印。右侧「标准输入」的每一行供一次 input() 读取。', 'Use input() and print the required output. Each line in Standard input supplies one input() call.')
@@ -467,7 +487,6 @@ function errors() {
 
 function workspace(configuration) {
   const {key, code, question, readOnly, title, lessonId} = configuration;
-  const lessonFiles = lessonId ? lesson().files : [];
   const session = question?.exam ? currentExam() : null;
   const drafts = session?.drafts || state.drafts;
   let draft = drafts[key] || {};
@@ -499,8 +518,7 @@ function workspace(configuration) {
     <div class="editor-frame"><pre class="line-numbers" id="numbers" aria-hidden="true"></pre><textarea id="editor" aria-label="${t('Python 代码', 'Python code')}" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" ${readOnly ? 'readonly' : ''}></textarea></div>
     ${prediction ? `<label class="form-label" for="answer">${t('你预测的完整输出', 'Your predicted output')}</label><textarea id="answer" class="answer" spellcheck="false" autocomplete="off"></textarea>` : ''}
     ${hasInput ? `<details ${question?.input ? 'open' : ''}><summary>${t('标准输入 stdin', 'Standard input (stdin)')}</summary><label class="form-label" for="stdin">${t('每行一次 input()', 'One input() per line')}${question ? t(' · 仅用于「运行」', ' · Run only') : ''}</label><textarea id="stdin" class="stdin" rows="2" ${readOnly ? 'readonly' : ''}></textarea></details>` : ''}
-    ${question && Object.keys(question.files).length ? `<details><summary>${t('样例文件', 'Sample files')}</summary>${Object.entries(question.files).map(([name, data]) => `<div class="form-label">${escape(name)}</div><pre class="sample">${escape(data)}</pre>`).join('')}</details>` : ''}
-    ${lessonFiles.length ? `<p class="caption">${t('运行时可直接读取', 'Files available when you run this code:')} ${escape(lessonFiles.join(', '))}</p>` : ''}
+    ${lessonId ? datasetPanel(lesson().data_files) : ''}
     <div class="console"><div class="console-head"><strong>${t('运行结果', 'Run results')}</strong><span id="status" class="caption" role="status">${canEdit ? t('⌘ Enter 运行', '⌘ Enter to run') : t('等待操作', 'Waiting')}</span></div>
       <pre id="output" aria-label="${t('程序输出', 'Program output')}" aria-live="polite">${t('尚未运行。', 'Ready to run.')}</pre>
       ${canEdit ? `<form id="console-input" class="console-input" hidden>
