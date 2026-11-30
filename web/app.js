@@ -1,3 +1,7 @@
+import {applyLanguage, label, lang, pageNumber, t} from './i18n.js';
+
+applyLanguage();
+
 const $ = (id) => document.getElementById(id);
 const escape = (value = '') => String(value).replace(/[&<>"']/g, (character) =>
   ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'})[character]);
@@ -7,16 +11,26 @@ let state;
 try { state = JSON.parse(localStorage.getItem(storageKey)) || initialState(); }
 catch { state = initialState(); }
 const save = () => localStorage.setItem(storageKey, JSON.stringify(state));
+const browserRuntime = document.querySelector('meta[name="python-runtime"]')?.content === 'browser';
 
-async function api(action, data) {
-  const response = await fetch('/api/' + action, data === undefined ? {} : {
+async function api(action, data, options = {}) {
+  if (browserRuntime) {
+    const {browserApi} = await import('./browser-api.js');
+    return browserApi(action, data, lang, options);
+  }
+  if (action === 'run' && options.onInput) {
+    const {runLocal} = await import('./local-execution.js');
+    return runLocal(data, options, lang);
+  }
+  const response = await fetch('/api/' + action + '?lang=' + lang, data === undefined ? {} : {
     method: 'POST',
     headers: {'Content-Type': 'application/json'},
     body: JSON.stringify(data),
+    signal: options.signal,
   });
   if (!response.ok) {
     const failure = await response.json().catch(() => ({}));
-    throw new Error(failure.error || '本地 Python 服务暂不可用。');
+    throw new Error(failure.error || t('本地 Python 服务暂不可用。', 'The local Python service is unavailable.'));
   }
   return response.json();
 }
@@ -45,7 +59,11 @@ const week = () => course.weeks[state.week - 1];
 const allLessons = course.weeks.flatMap((item) => item.lessons);
 const lesson = () => week().lessons.find((item) => item.id === state.lesson[state.week]) || week().lessons[0];
 const pad = (number) => String(number).padStart(2, '0');
-const examName = (id) => id === 'mock' ? '第 1–9 周综合上机模拟' : '第 ' + Number(id.slice(5)) + ' 周测';
+const examName = (id) => {
+  if (id === 'mock') return t('第 1–9 周综合上机模拟', 'Mock exam · Weeks 1–9');
+  const number = Number(id.slice(5));
+  return t(`第 ${number} 周测`, `Week ${number} quiz`);
+};
 const examQuestions = (id) => id === 'mock' ? course.mock : course.weeks[Number(id.slice(5)) - 1].exam;
 const record = (id) => state.records[id] || {attempts: 0};
 const related = (first, second) => first.id !== second.id && (
@@ -95,17 +113,17 @@ function openQuestion(id, fromErrors = false) {
 function sidebar() {
   const completed = allLessons.filter((item) => state.visited[item.id]).length;
   $('sidebar').innerHTML = `
-    <div class="sidebar-head"><strong>课程目录</strong><span class="caption">已运行 ${completed} / ${allLessons.length} 节示例</span>
-      <div class="progress" role="progressbar" aria-label="示例完成度" aria-valuemin="0" aria-valuemax="${allLessons.length}" aria-valuenow="${completed}"><i style="--p:${completed / allLessons.length}"></i></div></div>
+    <div class="sidebar-head"><strong>${t('课程目录', 'Course outline')}</strong><span class="caption">${t(`已运行 ${completed} / ${allLessons.length} 节示例`, `Examples run: ${completed} / ${allLessons.length}`)}</span>
+      <div class="progress" role="progressbar" aria-label="${t('示例完成度', 'Example progress')}" aria-valuemin="0" aria-valuemax="${allLessons.length}" aria-valuenow="${completed}"><i style="--p:${completed / allLessons.length}"></i></div></div>
     <div class="week-list">${course.weeks.map((item, order) => {
       const selected = item.week === state.week;
       const count = item.lessons.filter((entry) => state.visited[entry.id]).length;
       return `<button class="week" data-week="${item.week}" aria-expanded="${selected}" data-done="${count === 6}" style="--i:${order}"><span class="index">${pad(item.week)}</span><span>${item.title}</span><small>${count}/6</small><i class="meter" style="--p:${count / 6}" aria-hidden="true"></i></button>
       ${selected && view === 'study' ? `<div class="lesson-nav">${item.lessons.map((entry, position) =>
-        `<button class="lesson-link" data-lesson="${entry.id}" style="--i:${position}" ${entry.id === lesson().id ? 'aria-current="step"' : ''}>${escape(entry.title)}${state.visited[entry.id] ? '<span class="tick" aria-label="已运行"> ✓</span>' : ''}</button>`).join('')}</div>` : ''}
+        `<button class="lesson-link" data-lesson="${entry.id}" style="--i:${position}" ${entry.id === lesson().id ? 'aria-current="step"' : ''}>${escape(entry.title)}${state.visited[entry.id] ? `<span class="tick" aria-label="${t('已运行', 'Run')}"> ✓</span>` : ''}</button>`).join('')}</div>` : ''}
       `;
     }).join('')}</div>
-    ${view === 'study' ? `<label class="mobile-lessons">知识点
+    ${view === 'study' ? `<label class="mobile-lessons">${t('知识点', 'Topic')}
       <select id="mobile-lesson">${week().lessons.map((entry) =>
         `<option value="${entry.id}" ${entry.id === lesson().id ? 'selected' : ''}>${escape(entry.title)}</option>`).join('')}
       </select></label>` : ''}
@@ -125,7 +143,7 @@ function updateLessonPage(index) {
     if (page === index) button.setAttribute('aria-current', 'step');
     else button.removeAttribute('aria-current');
   });
-  $('lesson-page-count').textContent = `第 ${index + 1} / ${lessonPages.length} 页`;
+  $('lesson-page-count').textContent = pageNumber(index + 1, lessonPages.length);
   $('lesson-page-previous').disabled = index === 0;
   $('lesson-page-next').hidden = index === lessonPages.length - 1;
   if ($('lesson-page-next-unit')) $('lesson-page-next-unit').hidden = index !== lessonPages.length - 1;
@@ -136,69 +154,69 @@ function study() {
   const number = week().lessons.indexOf(item) + 1;
   const hasNext = number < week().lessons.length || state.week < course.weeks.length;
   const source = week().ppt
-    ? `按 ${escape(week().ppt)} 编写的可运行示例`
-    : `基于原课程示例 · week${state.week}.py <button data-source="${state.week}">原代码</button><button data-notes="${state.week}">详细讲义</button>`;
+    ? t(`按 ${escape(week().ppt)} 编写的可运行示例`, `Examples based on ${escape(week().ppt)}`)
+    : `${t('基于原课程示例', 'Based on course examples')} · week${state.week}.py <button data-source="${state.week}">${t('原代码', 'Original code')}</button><button data-notes="${state.week}">${t('详细讲义', 'Original notes')}</button>`;
   const experiment = item.experiment;
   const courseFiles = week().assignment_files.filter((file) => ['课程课件', '课堂 Notebook', '数据文件'].includes(file.label));
   $('content').innerHTML = `
     <div class="lesson-heading">
       <div class="eyebrow">WEEK ${pad(state.week)} / LESSON ${pad(number)}</div>
       <h1>${escape(item.title)}</h1>
-      <nav class="lesson-page-nav" aria-label="本节分页">
-        ${lessonPages.map((label, index) => `<button data-lesson-page="${index}">${label}</button>`).join('')}
+      <nav class="lesson-page-nav" aria-label="${t('本节分页', 'Lesson pages')}">
+        ${lessonPages.map((pageLabel, index) => `<button data-lesson-page="${index}">${label(pageLabel)}</button>`).join('')}
       </nav>
     </div>
     <div class="lesson-page-content" id="lesson-page-content">
     <section data-lesson-panel>
       <p class="caption">${escape(week().title)} · ${escape(week().description)}</p>
       <p class="lead">${escape(item.goal)}</p>
-      <h2>先理解</h2>
+      <h2>${t('先理解', 'Concept')}</h2>
       <p>${escape(item.concept)}</p>
       <div class="source">${source}</div>
-      ${state.week === 11 && courseFiles.length ? `<details><summary>本周课件、Notebook 和数据</summary>${resourceList(courseFiles)}</details>` : ''}
+      ${state.week === 11 && courseFiles.length ? `<details><summary>${t('本周课件、Notebook 和数据', 'Slides, notebook and data')}</summary>${resourceList(courseFiles)}</details>` : ''}
     </section>
     <section data-lesson-panel hidden>
-      <h2>逐行读示例</h2>
+      <h2>${t('逐行读示例', 'Code walkthrough')}</h2>
       <ol class="lesson-trace">${item.trace.map((step) => `
         <li>
-          <span class="caption">第 ${step.lines} 行</span>
+          <span class="caption">${t(`第 ${step.lines} 行`, `Line ${step.lines}`)}</span>
           <pre><code>${escape(step.code)}</code></pre>
           <p>${escape(step.explanation)}</p>
         </li>`).join('')}</ol>
-      <div class="actions"><button data-example="original">打开原示例</button></div>
-      <details><summary>核对原示例输出</summary><pre class="sample">${escape(item.output)}</pre></details>
+      <div class="actions"><button data-example="original">${t('打开原示例', 'Load original example')}</button></div>
+      <details><summary>${t('核对原示例输出', 'Check original output')}</summary><pre class="sample">${escape(item.output)}</pre></details>
     </section>
     <section data-lesson-panel hidden>
-      <h2>改一处，看看会发生什么</h2>
+      <h2>${t('改一处，看看会发生什么', 'Change one thing and see what happens')}</h2>
       <p>${escape(experiment.question)}</p>
-      <div class="actions"><button data-example="variation">载入改动后的示例</button></div>
-      <details><summary>查看改动与结果</summary>
-        <div class="lesson-diff"><span class="caption">改动前</span><pre><code>${escape(experiment.before)}</code></pre>
-          <span class="caption">改动后</span><pre><code>${escape(experiment.after)}</code></pre></div>
+      <div class="actions"><button data-example="variation">${t('载入改动后的示例', 'Load experiment')}</button></div>
+      <details><summary>${t('查看改动与结果', 'See the change and result')}</summary>
+        <div class="lesson-diff"><span class="caption">${t('改动前', 'Before')}</span><pre><code>${escape(experiment.before)}</code></pre>
+          <span class="caption">${t('改动后', 'After')}</span><pre><code>${escape(experiment.after)}</code></pre></div>
         <pre class="sample">${escape(experiment.output)}</pre>
         <p class="lesson-result-note">${escape(experiment.why)}</p>
       </details>
       <div class="lesson-section">
-        <h2>常见错误</h2>
+        <h2>${t('常见错误', 'Common mistakes')}</h2>
         <p>${escape(item.pitfall)}</p>
       </div>
     </section>
     <section data-lesson-panel hidden>
-      <h2>轮到你</h2>
-      <p>可以先做补全熟悉写法，再试独立题。两种模式使用同一任务，想先检验自己时直接选独立编程。</p>
-      <div class="actions"><button data-question="${item.id}-fill">先补全一行</button><button class="primary" data-question="${item.id}-write">独立编程</button></div>
+      <h2>${t('轮到你', 'Your turn')}</h2>
+      <p>${t('可以先做补全熟悉写法，再试独立题。两种模式使用同一任务，想先检验自己时直接选独立编程。', 'Complete the starter code first, or write your own solution to the same task.')}</p>
+      <div class="actions"><button data-question="${item.id}-fill">${t('先补全一行', 'Complete one line')}</button><button class="primary" data-question="${item.id}-write">${t('独立编程', 'Write code')}</button></div>
       <div class="lesson-section">
-        <h2>本周复习</h2>
-        <div class="actions"><button data-view="practice">本周题库</button><button data-assignments>本周作业</button><button data-exam="week-${state.week}">本周上机测验</button><button data-exam="mock">综合模拟</button></div>
+        <h2>${t('本周复习', 'Review this week')}</h2>
+        <div class="actions"><button data-view="practice">${t('本周题库', 'Weekly practice')}</button><button data-assignments>${t('本周作业', 'Weekly assignments')}</button><button data-exam="week-${state.week}">${t('本周上机测验', 'Weekly quiz')}</button><button data-exam="mock">${t('综合模拟', 'Mock exam')}</button></div>
       </div>
     </section>
     </div>
-    <nav class="lesson-pagination" aria-label="翻页">
-      <button id="lesson-page-previous" data-page-step="-1">← 上一页</button>
+    <nav class="lesson-pagination" aria-label="${t('翻页', 'Pagination')}">
+      <button id="lesson-page-previous" data-page-step="-1">${t('← 上一页', '← Previous')}</button>
       <span id="lesson-page-count" class="caption" role="status"></span>
       <span>
-        <button class="primary" id="lesson-page-next" data-page-step="1">下一页 →</button>
-        ${hasNext ? '<button class="primary" id="lesson-page-next-unit" data-next hidden>下一小节 →</button>' : ''}
+        <button class="primary" id="lesson-page-next" data-page-step="1">${t('下一页 →', 'Next →')}</button>
+        ${hasNext ? `<button class="primary" id="lesson-page-next-unit" data-next hidden>${t('下一小节 →', 'Next lesson →')}</button>` : ''}
       </span>
     </nav>`;
   updateLessonPage(state.lessonPages?.[item.id] ?? 0);
@@ -230,10 +248,10 @@ function pagedList(heading, items, format) {
   $('content').innerHTML = `
     <div class="lesson-heading">${heading}</div>
     <div class="lesson-page-content">${format(items.slice(start, start + listPageSize), start)}</div>
-    ${items.length ? `<nav class="lesson-pagination" aria-label="列表翻页">
-      <button data-list-page="${page - 1}" ${page === 0 ? 'disabled' : ''}>← 上一页</button>
-      <span class="caption" role="status">第 ${page + 1} / ${total} 页</span>
-      <button data-list-page="${page + 1}" ${page === total - 1 ? 'disabled' : ''}>下一页 →</button>
+    ${items.length ? `<nav class="lesson-pagination" aria-label="${t('列表翻页', 'List pages')}">
+      <button data-list-page="${page - 1}" ${page === 0 ? 'disabled' : ''}>${t('← 上一页', '← Previous')}</button>
+      <span class="caption" role="status">${pageNumber(page + 1, total)}</span>
+      <button data-list-page="${page + 1}" ${page === total - 1 ? 'disabled' : ''}>${t('下一页 →', 'Next →')}</button>
     </nav>` : ''}`;
 }
 
@@ -242,7 +260,7 @@ function rows(items, showMode = true, start = 0) {
     const entry = question.exam ? state.exams[question.exam]?.results[question.id] : state.records[question.id];
     const status = entry?.total && entry.passed === entry.total ? '通过' : entry?.attempts ? '已做' : question.core && !question.exam ? '必做' : '';
     return `<button class="qrow" data-question="${question.id}" data-status="${status}" style="--i:${index}" ${question.id === activeQuestion ? 'aria-current="step"' : ''}>
-      <span class="qindex">${pad(start + index + 1)}</span><span><b>${escape(question.title)}</b>${showMode ? `<br><small>${question.mode} · W${pad(question.week)}</small>` : ''}</span><small>${status}</small>
+      <span class="qindex">${pad(start + index + 1)}</span><span><b>${escape(question.title)}</b>${showMode ? `<br><small>${label(question.mode)} · W${pad(question.week)}</small>` : ''}</span><small>${label(status)}</small>
     </button>`;
   }).join('')}</div>`;
 }
@@ -253,15 +271,24 @@ function filteredPracticeItems() {
 }
 
 function resourceList(files) {
-  return `<ul>${files.map((file) => `<li>${file.label} · <a href="${file.url}" download="${escape(file.name)}">${escape(file.name)}</a></li>`).join('')}</ul>`;
+  return `<ul>${files.map((file) => `<li>${label(file.label)} · <a href="${file.url}" download="${escape(file.name)}">${escape(file.name)}</a></li>`).join('')}</ul>`;
 }
 
 function assignmentResources() {
   const {assignment_files: files, assignment_self_check: checks} = week();
+  const teacherSolutions = files.filter((file) => file.label === '参考解答');
+  const teacherFeedback = files.filter((file) => file.label === '作业反馈');
   return `
-    <h2>原题与附件</h2>
+    ${teacherSolutions.length || teacherFeedback.length ? `<section class="teacher-solutions">
+      <h2>${t('老师原答案', 'Teacher’s original solutions')}</h2>
+      <div class="actions">
+        ${teacherSolutions.map((file) => `<button data-teacher-solution="${file.url}" class="primary">${t('查看老师原答案', 'Read the teacher’s solution')}</button>`).join('')}
+        ${teacherFeedback.map((file) => `<a href="${file.url}" download="${escape(file.name)}">${t('下载老师反馈课件', 'Download teacher feedback slides')}</a>`).join('')}
+      </div>
+    </section>` : ''}
+    <h2>${t('原题与附件', 'Original files and attachments')}</h2>
     ${files.length ? resourceList(files)
-      : '<p class="caption">本机资料目录里没有找到这一周的作业文件。</p>'}
+      : `<p class="caption">${t('本周尚未收录原始作业文件。', 'No original assignment files have been added for this week.')}</p>`}
     ${checks.map((item) => `<section class="work-section"><h3>${escape(item.title)}</h3><p>${escape(item.text)}</p></section>`).join('')}`;
 }
 
@@ -272,14 +299,14 @@ function practice() {
   const firstAssignmentWeek = course.weeks.find((item) => item.assignments.length);
   pagedList(`
     <div class="eyebrow">PRACTICE / WEEK ${pad(state.week)}</div>
-    <h1>${assignments ? '本周作业' : '本周题库'}</h1>
-    <p class="lead">${assignments ? (count ? `${count} 道可判题练习，改编自本周作业。` : '本周暂无已核实的作业题。') :
-      `${escape(week().title)} · 28 道随堂及扩展题，另有 6 道周测题。`}</p>
-    ${assignments && !count && firstAssignmentWeek ? `<div class="actions"><button data-week="${firstAssignmentWeek.week}">查看第 ${firstAssignmentWeek.week} 周作业 →</button></div>` : ''}
-    <div class="filters">${filters.map((filter) => `<button data-filter="${filter}" aria-pressed="${filter === practiceFilter}">${filter}</button>`).join('')}</div>
+    <h1>${assignments ? t('本周作业', 'Weekly assignments') : t('本周题库', 'Weekly practice')}</h1>
+    <p class="lead">${assignments ? (count ? t(`${count} 道可判题练习，改编自本周作业。`, `${count} graded exercises adapted from this week’s assignment.`) : t('本周暂无已核实的作业题。', 'No verified assignment questions for this week.')) :
+      `${escape(week().title)} · ${t('28 道随堂及扩展题，另有 6 道周测题。', '28 practice questions and a separate 6-question quiz.')}`}</p>
+    ${assignments && !count && firstAssignmentWeek ? `<div class="actions"><button data-week="${firstAssignmentWeek.week}">${t(`查看第 ${firstAssignmentWeek.week} 周作业 →`, `Open Week ${firstAssignmentWeek.week} assignments →`)}</button></div>` : ''}
+    <div class="filters">${filters.map((filter) => `<button data-filter="${filter}" aria-pressed="${filter === practiceFilter}">${label(filter)}</button>`).join('')}</div>
   `, filteredPracticeItems(), (items, start) => rows(items, true, start));
   $('workspace').innerHTML = assignments ? assignmentResources()
-    : '<div class="eyebrow">PYTHON WORKBENCH</div><h2>从题库选一道题</h2><p class="caption">先跑公开样例，再提交多组测试。</p>';
+    : `<div class="eyebrow">PYTHON WORKBENCH</div><h2>${t('从题库选一道题', 'Select a practice question')}</h2><p class="caption">${t('先跑公开样例，再提交多组测试。', 'Run the public example, then submit against multiple cases.')}</p>`;
 }
 
 function examHome() {
@@ -294,28 +321,28 @@ function examHome() {
     const started = !!session;
     const finished = session?.finished;
     pagedList(`
-      <button class="quiet" data-view="exam">← 测试首页</button>
+      <button class="quiet" data-view="exam">${t('← 测试首页', '← All tests')}</button>
       <div class="eyebrow">COMPUTER LAB / ${items.length} QUESTIONS</div>
       <h1>${examName(activeExam)}</h1>
-      <p class="lead">${finished ? `本次通过 ${score} / ${items.length} 道。点题目回看失败用例和解析。` :
-        '题目可跳过和返回。答题期间显示运行错误和通过情况，交卷后开放解析。'}</p>
+      <p class="lead">${finished ? t(`本次通过 ${score} / ${items.length} 道。点题目回看失败用例和解析。`, `Passed ${score} of ${items.length} questions. Open a question to review the solution and failed cases.`) :
+        t('题目可跳过和返回。答题期间显示运行错误和通过情况，交卷后开放解析。', 'Skip questions and return later. See errors and pass counts while working. Solutions are available after submission.')}</p>
       <div class="actions">
-        ${!started ? '<button class="primary" data-start>开始答题</button>' :
-          finished ? '<button data-restart>重新开始一轮</button>' : '<button class="primary" data-finish>交卷并查看解析</button>'}
+        ${!started ? `<button class="primary" data-start>${t('开始答题', 'Start quiz')}</button>` :
+          finished ? `<button data-restart>${t('重新开始一轮', 'Start a new attempt')}</button>` : `<button class="primary" data-finish>${t('交卷并查看解析', 'Finish and review')}</button>`}
       </div>`, started ? items : [], (visible, start) => rows(visible, false, start));
   } else {
     pagedList(`
-      <div class="eyebrow">COMPUTER LAB</div><h1>上机测试</h1>
-      <p class="lead">先做当前周的 6 道独立编程题，或用 9 道全新题练习第 1–9 周综合技能。</p>
-      <div class="actions"><button class="primary" data-exam="mock">打开综合模拟</button><button data-exam="week-${state.week}">打开第 ${state.week} 周测</button></div>
-      <p class="caption work-section">综合模拟范围依据现有课件编排。正式考试范围待课程公布。</p>`,
-      course.weeks, (items) => `<h2>每周测验</h2>
+      <div class="eyebrow">COMPUTER LAB</div><h1>${t('上机测试', 'Coding tests')}</h1>
+      <p class="lead">${t('先做当前周的 6 道独立编程题，或用 9 道全新题练习第 1–9 周综合技能。', 'Try six coding questions from this week or a nine-question mock exam covering Weeks 1–9.')}</p>
+      <div class="actions"><button class="primary" data-exam="mock">${t('打开综合模拟', 'Open mock exam')}</button><button data-exam="week-${state.week}">${t(`打开第 ${state.week} 周测`, `Open Week ${state.week} quiz`)}</button></div>
+      <p class="caption work-section">${t('综合模拟范围依据现有课件编排。正式考试范围待课程公布。', 'The mock exam is based on the available course materials. Check official course announcements for exam coverage.')}</p>`,
+      course.weeks, (items) => `<h2>${t('每周测验', 'Weekly quizzes')}</h2>
       ${items.map((item, order) => {
         const done = state.exams['week-' + item.week]?.finished;
-        return `<button class="qrow" data-exam="week-${item.week}" data-status="${done ? '已交卷' : ''}" style="--i:${order}"><span class="qindex">${pad(item.week)}</span><span>${escape(item.title)}</span><small>${done ? '已交卷' : '6 题'}</small></button>`;
+        return `<button class="qrow" data-exam="week-${item.week}" data-status="${done ? '已交卷' : ''}" style="--i:${order}"><span class="qindex">${pad(item.week)}</span><span>${escape(item.title)}</span><small>${done ? label('已交卷') : t('6 题', '6 questions')}</small></button>`;
       }).join('')}`);
   }
-  $('workspace').innerHTML = '<div class="eyebrow">EXAM MODE</div><h2>独立完成代码</h2><p class="caption">交卷之后可查看参考解法。测试成绩和草稿保存在当前浏览器。</p>';
+  $('workspace').innerHTML = `<div class="eyebrow">EXAM MODE</div><h2>${t('独立完成代码', 'Work independently')}</h2><p class="caption">${t('交卷之后可查看参考解法。测试成绩和草稿保存在当前浏览器。', 'Review solutions after submitting. Scores and drafts are saved in this browser.')}</p>`;
 }
 
 function showQuestion(question) {
@@ -331,42 +358,42 @@ function showQuestion(question) {
   $('content').innerHTML = `
     <div class="lesson-heading">
       <div class="actions">
-        <button class="quiet" data-back-question>← ${reviewing ? '错题本' : question.exam ? examName(question.exam) : question.mode === '课后作业' ? '本周作业' : '本周题库'}</button>
-        <button class="lesson-return" data-to-workspace>去代码区</button>
-        ${question.exam && !finished ? '<button data-finish>交卷</button>' : ''}
+        <button class="quiet" data-back-question>← ${reviewing ? t('错题本', 'Review mistakes') : question.exam ? examName(question.exam) : question.mode === '课后作业' ? t('本周作业', 'Weekly assignments') : t('本周题库', 'Weekly practice')}</button>
+        <button class="lesson-return" data-to-workspace>${t('去代码区', 'Go to editor')}</button>
+        ${question.exam && !finished ? `<button data-finish>${t('交卷', 'Finish quiz')}</button>` : ''}
       </div>
-      <div class="eyebrow">WEEK ${pad(question.week)} / ${question.mode}${question.core && !question.exam ? ' · 必做' : ''}</div>
+      <div class="eyebrow">WEEK ${pad(question.week)} / ${label(question.mode)}${question.core && !question.exam ? ' · ' + label('必做') : ''}</div>
       <h1>${escape(question.title)}</h1>
     </div>
     <div class="lesson-page-content">
       <p class="lead">${escape(question.prompt)}</p>
-      ${question.mode === '课后作业' ? `<p class="caption">来源为第 ${question.week} 周作业。网页以函数返回值判题，原题的打印格式见 Word。</p>
-        <details><summary>查看原题与附件</summary>${assignmentResources()}</details>` : ''}
-      ${question.signature ? `<pre class="sample">${escape(question.signature)}</pre>${question.week < 5 ? '<p class="caption">第一行已经写好。把代码写在缩进内，用 return 交出结果。第 5 周会系统讲解函数。</p>' : ''}` : ''}
+      ${question.mode === '课后作业' ? `<p class="caption">${t(`来源为第 ${question.week} 周作业。网页以函数返回值判题。`, `Adapted from the Week ${question.week} assignment. Grading uses function return values.`)}</p>
+        <details><summary>${t('查看原题与附件', 'Original files and attachments')}</summary>${assignmentResources()}</details>` : ''}
+      ${question.signature ? `<pre class="sample">${escape(question.signature)}</pre>${question.week < 5 ? `<p class="caption">${t('第一行已经写好。把代码写在缩进内，用 return 交出结果。第 5 周会系统讲解函数。', 'The function header is provided. Indent your code and use return to give back the result. Week 5 covers functions.')}</p>` : ''}` : ''}
       ${question.samples.length ? `<section class="work-section">
-        <h2>公开样例</h2>
-        ${!finished ? '<p class="caption">「运行」只检查当前输入。「提交判题」会用题库里的各组输入运行同一段代码，可能包含额外用例。</p>' : ''}
+        <h2>${t('公开样例', 'Public example')}</h2>
+        ${!finished ? `<p class="caption">${t('「运行」只检查当前输入。「提交判题」会用题库里的各组输入运行同一段代码，可能包含额外用例。', 'Run checks the current input. Submit uses all grading cases, including any extra inputs.')}</p>` : ''}
         ${question.samples.map((sample, index) => `<div class="public-example">
-          ${question.samples.length > 1 ? `<div class="row"><span class="caption">样例 ${index + 1}</span>
-            ${!finished && sample.stdin !== null ? `<button data-sample-input="${index}">载入样例 ${index + 1}</button>` : ''}</div>` : ''}
-          <pre class="sample">输入\n${escape(sample.input)}\n\n预期结果\n${escape(sample.expected)}</pre>
+          ${question.samples.length > 1 ? `<div class="row"><span class="caption">${t(`样例 ${index + 1}`, `Example ${index + 1}`)}</span>
+            ${!finished && sample.stdin !== null ? `<button data-sample-input="${index}">${t(`载入样例 ${index + 1}`, `Load example ${index + 1}`)}</button>` : ''}</div>` : ''}
+          <pre class="sample">${t('输入', 'Input')}\n${escape(sample.input)}\n\n${t('预期结果', 'Expected result')}\n${escape(sample.expected)}</pre>
         </div>`).join('')}
       </section>` : ''}
-      ${!question.exam ? `<section class="work-section" id="hint-panel"><h2>卡住了？</h2>
-        <div class="actions">${['思路', '解题步骤', '参考答案'].map((label, lvl) =>
-          `<button data-hint="${lvl}" aria-pressed="${activeHintLevel === lvl}">${label}</button>`
+      ${!question.exam ? `<section class="work-section" id="hint-panel"><h2>${t('卡住了？', 'Need a hint?')}</h2>
+        <div class="actions">${['思路', '解题步骤', '参考答案'].map((hintLabel, lvl) =>
+          `<button data-hint="${lvl}" aria-pressed="${activeHintLevel === lvl}">${label(hintLabel)}</button>`
         ).join('')}</div><pre id="hint-text" class="hint-text" hidden></pre></section>` : ''}
-      ${finished ? `<section class="work-section"><h2>交卷解析</h2>
-        <p class="caption">${result?.total ? `本题通过 ${result.passed} / ${result.total} 组` : '本题未提交'}</p>
+      ${finished ? `<section class="work-section"><h2>${t('交卷解析', 'Review after submission')}</h2>
+        <p class="caption">${result?.total ? t(`本题通过 ${result.passed} / ${result.total} 组`, `Passed ${result.passed} / ${result.total} cases`) : t('本题未提交', 'No submission')}</p>
         <p>${escape(session.review[question.id]?.explanation)}</p>
         <pre class="sample">${escape(session.review[question.id]?.solution)}</pre>
-        ${result?.total && result.passed < result.total ? '<button data-review>查看失败用例</button>' : ''}
-        <button data-remediate="${question.id}">补练相关知识点</button></section>` : ''}
+        ${result?.total && result.passed < result.total ? `<button data-review>${t('查看失败用例', 'Show failed case')}</button>` : ''}
+        <button data-remediate="${question.id}">${t('补练相关知识点', 'Practice a related question')}</button></section>` : ''}
     </div>
-    <nav class="lesson-pagination" aria-label="题目翻页">
-      <button ${index > 0 ? `${navigation}="${entries[index - 1].id}"` : 'disabled'}>← 上一题</button>
-      <span class="caption" role="status">${index >= 0 ? `第 ${index + 1} / ${entries.length} 题` : ''}</span>
-      <button ${index >= 0 && index < entries.length - 1 ? `${navigation}="${entries[index + 1].id}"` : 'disabled'}>下一题 →</button>
+    <nav class="lesson-pagination" aria-label="${t('题目翻页', 'Question pages')}">
+      <button ${index > 0 ? `${navigation}="${entries[index - 1].id}"` : 'disabled'}>${t('← 上一题', '← Previous question')}</button>
+      <span class="caption" role="status">${index >= 0 ? t(`第 ${index + 1} / ${entries.length} 题`, `Question ${index + 1} / ${entries.length}`) : ''}</span>
+      <button ${index >= 0 && index < entries.length - 1 ? `${navigation}="${entries[index + 1].id}"` : 'disabled'}>${t('下一题 →', 'Next question →')}</button>
     </nav>`;
   workspace({key: question.id, code: question.starter, question, readOnly: finished || question.mode === '预测输出', title: 'exercise.py'});
   if (hints.has(question.id) && !question.exam) {
@@ -391,12 +418,12 @@ function canReviewError(id) {
 function errors() {
   if (activeQuestion) return showQuestion(questions[activeQuestion]);
   const unresolved = unresolvedErrors();
-  pagedList(`<div class="eyebrow">REVIEW LOG</div><h1>错题本</h1>
-    <p class="lead">${unresolved.length ? `${unresolved.length} 道题待复测。完成一道相关新题后，原错题会从待复测清单移除。` : '暂时没有待复测的题。提交失败或查看练习参考答案后，题目会出现在这里。'}</p>`,
-    unresolved, (items) => items.map(([id, entry]) => `<div class="row review-row"><span><strong>${escape(questions[id].title)}</strong><br><span class="caption">W${pad(questions[id].week)} · ${questions[id].mode} · 提交 ${entry.attempts} 次</span></span>
-      <span class="actions">${canReviewError(id) ? `<button data-error-question="${id}">回看</button>` : ''}
-      <button data-remediate="${id}">做变式题</button></span></div>`).join(''));
-  $('workspace').innerHTML = '<div class="eyebrow">RETRY / RECALL</div><h2>用新题确认掌握</h2><p class="caption">补练会选择同知识点的不同任务，找不到时转到同一周的综合补练。</p>';
+  pagedList(`<div class="eyebrow">REVIEW LOG</div><h1>${t('错题本', 'Review mistakes')}</h1>
+    <p class="lead">${unresolved.length ? t(`${unresolved.length} 道题待复测。完成一道相关新题后，原错题会从待复测清单移除。`, `${unresolved.length} question(s) to review. Solve a related question to clear the entry.`) : t('暂时没有待复测的题。提交失败或查看练习参考答案后，题目会出现在这里。', 'No questions to review. Failed submissions and questions whose solutions you view appear here.')}</p>`,
+    unresolved, (items) => items.map(([id, entry]) => `<div class="row review-row"><span><strong>${escape(questions[id].title)}</strong><br><span class="caption">W${pad(questions[id].week)} · ${label(questions[id].mode)} · ${t(`提交 ${entry.attempts} 次`, `${entry.attempts} attempt(s)`)}</span></span>
+      <span class="actions">${canReviewError(id) ? `<button data-error-question="${id}">${t('回看', 'Review')}</button>` : ''}
+      <button data-remediate="${id}">${t('做变式题', 'Try a variant')}</button></span></div>`).join(''));
+  $('workspace').innerHTML = `<div class="eyebrow">RETRY / RECALL</div><h2>${t('用新题确认掌握', 'Check your understanding')}</h2><p class="caption">${t('补练会选择同知识点的不同任务，找不到时转到同一周的综合补练。', 'Try another question on the same topic or from the same week.')}</p>`;
 }
 
 function workspace(configuration) {
@@ -412,18 +439,27 @@ function workspace(configuration) {
   panel = configuration;
   $('workspace').innerHTML = `
     <div class="editor-head"><strong>${title} <span class="caption">/ Python</span></strong><div class="editor-actions">
-      ${lessonId || question ? `<button class="lesson-return" data-return-to-lesson>${lessonId ? '回到讲解' : '回到题面'}</button>` : ''}
-      ${canEdit ? '<button data-reset>还原</button><button data-run>▶ 运行</button>' : ''}
-      ${canSubmit ? '<button data-grade class="primary">提交判题</button>' : ''}
+      ${lessonId || question ? `<button class="lesson-return" data-return-to-lesson>${lessonId ? t('回到讲解', 'Back to lesson') : t('回到题面', 'Back to question')}</button>` : ''}
+      ${canEdit ? `<button data-reset>${t('还原', 'Reset')}</button><button data-run>${t('▶ 运行', '▶ Run')}</button>` : ''}
+      <button id="stop-run" data-stop hidden>${t('停止', 'Stop')}</button>
+      ${canSubmit ? `<button data-grade class="primary">${t('提交判题', 'Submit')}</button>` : ''}
     </div></div>
-    <div class="editor-frame"><pre class="line-numbers" id="numbers" aria-hidden="true"></pre><textarea id="editor" aria-label="Python 代码" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" ${readOnly ? 'readonly' : ''}></textarea></div>
-    ${prediction ? '<label class="form-label" for="answer">你预测的完整输出</label><textarea id="answer" class="answer" spellcheck="false" autocomplete="off"></textarea>' : ''}
-    ${hasInput ? `<details ${question?.input ? 'open' : ''}><summary>标准输入 stdin</summary><label class="form-label" for="stdin">每行一次 input()${question ? ' · 仅用于「运行」' : ''}</label><textarea id="stdin" class="stdin" rows="2" ${readOnly ? 'readonly' : ''}></textarea></details>` : ''}
-    ${question && Object.keys(question.files).length ? `<details><summary>样例文件</summary>${Object.entries(question.files).map(([name, data]) => `<div class="form-label">${escape(name)}</div><pre class="sample">${escape(data)}</pre>`).join('')}</details>` : ''}
-    ${lessonFiles.length ? `<p class="caption">运行时可直接读取 ${escape(lessonFiles.join('、'))}。</p>` : ''}
-    <div class="console"><div class="console-head"><strong>运行结果</strong><span id="status" class="caption" role="status">${canEdit ? '⌘ Enter 运行' : '等待操作'}</span></div>
-      <pre id="output" aria-label="程序输出" aria-live="polite">尚未运行。</pre>
-      <img id="output-chart" class="output-chart" alt="Python 运行生成的 Matplotlib 图形" hidden></div>`;
+    <div class="editor-frame"><pre class="line-numbers" id="numbers" aria-hidden="true"></pre><textarea id="editor" aria-label="${t('Python 代码', 'Python code')}" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" ${readOnly ? 'readonly' : ''}></textarea></div>
+    ${prediction ? `<label class="form-label" for="answer">${t('你预测的完整输出', 'Your predicted output')}</label><textarea id="answer" class="answer" spellcheck="false" autocomplete="off"></textarea>` : ''}
+    ${question && Object.keys(question.files).length ? `<details><summary>${t('样例文件', 'Sample files')}</summary>${Object.entries(question.files).map(([name, data]) => `<div class="form-label">${escape(name)}</div><pre class="sample">${escape(data)}</pre>`).join('')}</details>` : ''}
+    ${lessonFiles.length ? `<p class="caption">${t('运行时可直接读取', 'Files available when you run this code:')} ${escape(lessonFiles.join(', '))}</p>` : ''}
+    <div class="console"><div class="console-head"><strong>${t('运行结果', 'Run results')}</strong><span id="status" class="caption" role="status">${canEdit ? t('⌘ Enter 运行', '⌘ Enter to run') : t('等待操作', 'Waiting')}</span></div>
+      <pre id="output" aria-label="${t('程序输出', 'Program output')}" aria-live="polite">${t('尚未运行。', 'Ready to run.')}</pre>
+      ${canEdit ? `<form id="console-input" class="console-input" hidden>
+        <label class="form-label" for="runtime-input">${t('程序输入 · 按 Enter 继续', 'Program input · Enter to continue')}</label>
+        <div class="console-input-row"><input id="runtime-input" type="text" maxlength="65536" autocomplete="off" aria-label="${t('程序输入', 'Program input')}">
+          <button type="submit" class="primary">${t('发送', 'Send')}</button></div>
+      </form>` : ''}
+      ${hasInput ? `<details><summary>${t('预填多行输入（可选）', 'Prefill multiple inputs (optional)')}</summary>
+        <label class="form-label"><input id="use-stdin" type="checkbox" ${draft.useStdin ? 'checked' : ''}> ${t('本次运行使用预填输入', 'Use prefilled input for this run')}</label>
+        <label class="form-label" for="stdin">${t('每行对应一次 input()', 'One input() per line')}</label>
+        <textarea id="stdin" class="stdin" rows="2" ${readOnly ? 'readonly' : ''}></textarea></details>` : ''}
+      <img id="output-chart" class="output-chart" alt="${t('Python 运行生成的 Matplotlib 图形', 'Matplotlib chart generated by Python')}" hidden></div>`;
   $('editor').value = draft.code ?? code;
   if ($('answer')) $('answer').value = draft.answer ?? '';
   if ($('stdin')) $('stdin').value = draft.input ?? question?.input ?? '';
@@ -469,6 +505,7 @@ function render() {
 }
 
 function renderNow() {
+  activeExecution?.abort();
   panel = null;
   const page = [view, state.week, activeQuestion, activeExam, view === 'study' ? lesson().id : ''].join('/');
   if (renderedPage && page !== renderedPage) scrollTo(0, 0);
@@ -483,7 +520,7 @@ function renderNow() {
     else button.removeAttribute('aria-current');
   });
   moveNavPill();
-  $('python').innerHTML = '<i class="dot" aria-hidden="true"></i>Python ' + escape(course.python) + ' / LOCAL';
+  $('python').innerHTML = '<i class="dot" aria-hidden="true"></i>Python ' + escape(course.python) + (browserRuntime ? ' / BROWSER' : ' / LOCAL');
   $('python').classList.add('ready');
   sidebar();
   ({study, practice, exam: examHome, errors})[view]();
@@ -492,13 +529,13 @@ function renderNow() {
 let flashTimer;
 function showFeedback({message, status, bad, chart}, animate = false) {
   if (!$('output')) return;
-  $('output').textContent = message || (chart ? '图形已生成。' : '没有标准输出。');
+  $('output').textContent = message || (chart ? t('图形已生成。', 'Chart generated.') : t('没有标准输出。', 'No standard output.'));
   const image = $('output-chart');
   image.hidden = !chart;
   if (chart) image.src = 'data:image/png;base64,' + chart;
   else image.removeAttribute('src');
   $('output').classList.toggle('bad', !!bad);
-  $('status').textContent = status;
+  $('status').textContent = label(status);
   $('status').className = bad ? 'bad' : status === '待验证' ? 'caption' : 'good';
   const consoleBox = $('output').closest('.console');
   const loading = status === '运行中';
@@ -513,22 +550,25 @@ function showFeedback({message, status, bad, chart}, animate = false) {
 
 function gradeMessage(result, question) {
   const {passed, total, failure} = result;
-  let message = `通过 ${passed} / ${total} 组测试。`;
+  let message = t(`通过 ${passed} / ${total} 组测试。`, `Passed ${passed} / ${total} tests.`);
   if (failure) {
     if (failure.input !== undefined && failure.number && question.mode !== '预测输出') {
-      const label = failure.number <= question.samples.length ? `公开样例 ${failure.number}` : '额外用例';
-      message += '\n首个未通过：' + label;
+      const label = failure.number <= question.samples.length ? t(`公开样例 ${failure.number}`, `Public example ${failure.number}`) : t('额外用例', 'Extra case');
+      message += t('\n首个未通过：', '\nFirst failed case: ') + label;
     }
-    if (failure.input !== undefined) message += '\n\n输入：\n' + failure.input;
-    if (failure.expected !== undefined) message += '\n\n预期：' + (failure.expected.includes('\n') ? '\n' : ' ') + (failure.expected || '（空）');
-    if (failure.actual !== undefined) message += '\n实际：' + (failure.actual.includes('\n') ? '\n' : ' ') + (failure.actual || '（空）');
+    if (failure.input !== undefined) message += t('\n\n输入：\n', '\n\nInput:\n') + failure.input;
+    if (failure.expected !== undefined) message += t('\n\n预期：', '\n\nExpected:') + (failure.expected.includes('\n') ? '\n' : ' ') + (failure.expected || t('（空）', '(empty)'));
+    if (failure.actual !== undefined) message += t('\n实际：', '\nActual:') + (failure.actual.includes('\n') ? '\n' : ' ') + (failure.actual || t('（空）', '(empty)'));
     if (failure.error) message += '\n\n' + failure.error;
   }
   return {message, status: passed === total ? '全部通过' : passed ? '部分测试失败' : '未通过', bad: passed !== total};
 }
 
 function payload() {
-  return {code: $('editor').value, input: $('stdin')?.value ?? '', answer: $('answer')?.value ?? ''};
+  return {
+    code: $('editor').value, input: $('stdin')?.value ?? '', answer: $('answer')?.value ?? '',
+    useStdin: $('use-stdin')?.checked ?? false,
+  };
 }
 
 function refreshFeedback(animate = false) {
@@ -542,9 +582,9 @@ function refreshFeedback(animate = false) {
   const previous = output.submitted;
   const stale = output.action !== 'review' && (
     previous.code !== current.code || previous.answer !== current.answer ||
-    (output.action === 'run' && previous.input !== current.input)
+    (output.action === 'run' && (previous.input !== current.input || !!previous.useStdin !== current.useStdin))
   );
-  if (stale) showFeedback({message: '代码、答案或运行输入已改动，请重新运行或提交。', status: '待验证'});
+  if (stale) showFeedback({message: t('代码、答案或运行输入已改动，请重新运行或提交。', 'Your code, answer, or input changed. Run or submit again.'), status: '待验证'});
   else showFeedback(output, animate);
 }
 
@@ -566,6 +606,45 @@ function updateRecord(question, result) {
 }
 
 let running = false;
+let activeExecution = null;
+let waitingInput = null;
+
+function requestInput(event, signal) {
+  return new Promise((resolve, reject) => {
+    const form = $('console-input');
+    const field = $('runtime-input');
+    const cancel = () => {
+      waitingInput = null;
+      form.hidden = true;
+      reject(new DOMException('Execution stopped', 'AbortError'));
+    };
+    signal.addEventListener('abort', cancel, {once: true});
+    waitingInput = {
+      submit(value) {
+        signal.removeEventListener('abort', cancel);
+        waitingInput = null;
+        form.hidden = true;
+        showFeedback({message: event.output + value + '\n', status: '运行中'});
+        resolve(value);
+      },
+    };
+    showFeedback({message: event.output || 'input()', status: '等待输入'});
+    form.hidden = false;
+    field.value = '';
+    field.focus({preventScroll: true});
+    field.scrollIntoView({block: 'nearest'});
+    if (signal.aborted) cancel();
+  });
+}
+
+document.addEventListener('submit', (event) => {
+  if (event.target.id !== 'console-input') return;
+  event.preventDefault();
+  waitingInput?.submit($('runtime-input').value);
+});
+
+addEventListener('pagehide', () => activeExecution?.abort());
+
 async function execute(action) {
   if (running || !panel) return;
   const {key, question, lessonId} = panel;
@@ -574,15 +653,26 @@ async function execute(action) {
   const data = {id: question?.id, lesson_id: lessonId, ...input};
   if (action === 'review') Object.assign(data, session.results[key].submission, {review: true});
   running = true;
+  const controller = new AbortController();
+  activeExecution = controller;
   const busyButton = document.querySelector(action === 'run' ? '[data-run]' : '[data-grade]');
   busyButton?.classList.add('is-running');
   document.querySelectorAll('[data-run], [data-grade], [data-finish]').forEach((button) => button.disabled = true);
-  showFeedback({message: '正在本机运行 Python…', status: '运行中'});
+  $('stop-run').hidden = false;
+  showFeedback({
+    message: browserRuntime ? t('正在浏览器中运行 Python，首次载入可能稍慢…', 'Running Python in the browser. The first load may take a moment…')
+      : t('正在本机运行 Python…', 'Running local Python…'),
+    status: '运行中',
+  });
   let output;
   try {
-    const result = await api(action === 'review' ? 'grade' : action, data);
+    const result = await api(action === 'review' ? 'grade' : action, data, {
+      signal: controller.signal,
+      onInput: action === 'run' ? (event) => requestInput(event, controller.signal) : undefined,
+    });
+    controller.signal.throwIfAborted();
     if (action === 'run') {
-      const display = question?.kind === 'function' && !result.error ? '返回值：' + result.actual + '\n' + (result.output || '') : result.output;
+      const display = question?.kind === 'function' && !result.error ? t('返回值：', 'Returned: ') + result.actual + '\n' + (result.output || '') : result.output;
       output = {message: [display, result.error].filter(Boolean).join('\n'), status: result.error ? '运行错误' : '运行完成', bad: !!result.error, chart: result.chart};
       if (!question && !result.error) {
         state.visited[lessonId] = true;
@@ -600,10 +690,14 @@ async function execute(action) {
       }
     }
   } catch (error) {
-    output = {message: error.message, status: '运行失败', bad: true};
+    output = error.name === 'AbortError'
+      ? {message: t('运行已停止。', 'Execution stopped.'), status: '已停止'}
+      : {message: error.message, status: '运行失败', bad: true};
   } finally {
     running = false;
+    activeExecution = null;
     busyButton?.classList.remove('is-running');
+    if ($('stop-run')) $('stop-run').hidden = true;
     document.querySelectorAll('[data-run], [data-grade], [data-finish]').forEach((button) => button.disabled = false);
   }
   feedback.set(key, {...output, action, submitted: input});
@@ -628,7 +722,7 @@ async function finish() {
   const id = activeExam;
   const session = currentExam();
   const unanswered = examQuestions(id).length - Object.keys(session.results).length;
-  if (unanswered && !confirm(`还有 ${unanswered} 道题未提交判题。现在交卷？`)) return;
+  if (unanswered && !confirm(t(`还有 ${unanswered} 道题未提交判题。现在交卷？`, `${unanswered} question(s) are unsubmitted. Finish the quiz now?`))) return;
   const review = await api('finish', {exam: id});
   session.finished = true;
   session.review = review;
@@ -639,7 +733,7 @@ async function finish() {
 }
 
 document.addEventListener('input', (event) => {
-  if (!['editor', 'answer', 'stdin'].includes(event.target.id)) return;
+  if (!['editor', 'answer', 'stdin', 'use-stdin'].includes(event.target.id)) return;
   if (event.target.id === 'editor') updateNumbers();
   draft();
 });
@@ -721,7 +815,7 @@ document.addEventListener('click', async (event) => {
     if (dataset.exam) { view = 'exam'; activeQuestion = ''; activeExam = dataset.exam; return render(); }
     if ('backQuestion' in dataset) { activeQuestion = ''; return render(); }
     if ('start' in dataset || 'restart' in dataset) {
-      if ('restart' in dataset && !confirm('开始新一轮会重置本轮草稿与成绩。继续？')) return;
+      if ('restart' in dataset && !confirm(t('开始新一轮会重置本轮草稿与成绩。继续？', 'A new attempt clears the drafts and scores for this attempt. Continue?'))) return;
       state.exams[activeExam] = {drafts: {}, results: {}, finished: false};
       examQuestions(activeExam).forEach((question) => feedback.delete(question.id));
       save();
@@ -733,11 +827,13 @@ document.addEventListener('click', async (event) => {
       return;
     }
     if ('run' in dataset) return execute('run');
+    if ('stop' in dataset) return activeExecution?.abort();
     if ('grade' in dataset) return execute('grade');
     if ('review' in dataset) return execute('review');
     if (dataset.sampleInput !== undefined) {
       const input = $('stdin');
       input.value = panel.question.samples[Number(dataset.sampleInput)].stdin;
+      $('use-stdin').checked = true;
       input.closest('details').open = true;
       input.focus();
       return draft();
@@ -778,16 +874,25 @@ document.addEventListener('click', async (event) => {
       const alternative = writing.find((item) => !record(item.id).attempts) || writing[0] || candidates[0];
       return openQuestion(alternative.id);
     }
+    if (dataset.teacherSolution) {
+      const response = await fetch(dataset.teacherSolution);
+      if (!response.ok) throw new Error(t('无法读取老师原答案。', 'Unable to load the teacher’s solution.'));
+      const source = await response.text();
+      dialog(t('老师原答案', 'Teacher’s original solution'),
+        `<iframe id="teacher-solution" sandbox title="${t('老师原答案', 'Teacher’s original solution')}"></iframe>`);
+      $('teacher-solution').srcdoc = source;
+      return;
+    }
     if (dataset.source || dataset.notes) {
       const number = dataset.source || dataset.notes;
       const extension = dataset.notes ? '.md' : '.py';
       const response = await fetch('/source/week' + number + extension);
-      if (!response.ok) throw new Error('暂时无法读取课程原始资料。');
-      const title = dataset.notes ? '详细讲义' : '课程原代码';
+      if (!response.ok) throw new Error(t('暂时无法读取课程原始资料。', 'Unable to load the original course material.'));
+      const title = dataset.notes ? t('详细讲义', 'Original notes') : t('课程原代码', 'Original code');
       return dialog(title + ' · Week ' + number, '<pre>' + escape(await response.text()) + '</pre>');
     }
     if (button.id === 'backup') {
-      return dialog('学习进度备份', '<p>导出当前浏览器中的学习进度、代码草稿和错题。</p><div class="actions"><button class="primary" data-export>导出 JSON</button><label>导入备份 <input id="import" type="file" accept=".json,application/json"></label></div><p id="backup-status" role="status" class="caption"></p>');
+      return dialog(t('学习进度备份', 'Back up learning progress'), `<p>${t('导出当前浏览器中的学习进度、代码草稿和错题。', 'Back up your progress, drafts, and review history.')}</p><div class="actions"><button class="primary" data-export>${t('导出 JSON', 'Export JSON')}</button><label>${t('导入备份', 'Import backup')} <input id="import" type="file" accept=".json,application/json"></label></div><p id="backup-status" role="status" class="caption"></p>`);
     }
     if ('export' in dataset) {
       const url = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], {type: 'application/json'}));
@@ -796,11 +901,11 @@ document.addEventListener('click', async (event) => {
       link.download = 'IS5312-progress.json';
       link.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-      $('backup-status').textContent = '已导出备份。';
+      $('backup-status').textContent = t('已导出备份。', 'Backup exported.');
     }
   } catch (error) {
     if (panel) showFeedback({message: error.message, status: '操作失败', bad: true});
-    else dialog('操作失败', '<p>' + escape(error.message) + '</p>');
+    else dialog(t('操作失败', 'Action failed'), '<p>' + escape(error.message) + '</p>');
   }
 });
 
@@ -815,9 +920,9 @@ document.addEventListener('change', async (event) => {
     const imported = JSON.parse(await event.target.files[0].text());
     if (imported.version !== 1 || !Number.isInteger(imported.week) || imported.week < 1 || imported.week > course.weeks.length ||
       !['lesson', 'visited', 'drafts', 'records', 'exams'].every((key) => imported[key] && typeof imported[key] === 'object')) {
-      throw new Error('请选择从本工作台导出的 JSON 备份。');
+      throw new Error(t('请选择从本工作台导出的 JSON 备份。', 'Choose a JSON backup exported by this learning lab.'));
     }
-    if (!confirm('导入会覆盖当前浏览器的学习进度。继续？')) return;
+    if (!confirm(t('导入会覆盖当前浏览器的学习进度。继续？', 'Importing replaces the progress in this browser. Continue?'))) return;
     state = imported;
     practiceFilter = state.resume?.filter || '全部';
     feedback = new Map();

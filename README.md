@@ -5,7 +5,9 @@
 ![66 节课程](https://img.shields.io/static/v1?label=%E8%AF%BE%E7%A8%8B&message=66%20%E8%8A%82&color=c2410c)
 ![416 道题](https://img.shields.io/static/v1?label=%E9%A2%98%E5%BA%93&message=416%20%E9%81%93&color=9a3412)
 
-面向 **IS5312 Analytical Programming with Python** 的本地 Web 学习工具。从第一个 Python 程序开始，用可运行示例、逐行讲解和自动判题练到面向对象、NumPy、Pandas 和 Matplotlib。
+面向 **IS5312 Analytical Programming with Python** 的 Web 学习工具，提供本地版和浏览器版。从第一个 Python 程序开始，用可运行示例、逐行讲解和自动判题练到面向对象、NumPy、Pandas 和 Matplotlib。
+
+[打开 Vercel 在线版](https://is5312-learning-lab.vercel.app/)
 
 ![课程目录、翻页式讲解与同屏 Python 编辑器](docs/screenshots/course-workbench.png)
 
@@ -35,6 +37,10 @@ python server.py
 
 浏览器本地保存页码、代码草稿、成绩和错题。「进度备份」可以导出和导入 JSON。使用同一浏览器和地址即可续学。
 
+顶部的 English / 中文按钮可切换课程讲解、题面、提示与判题界面。语言偏好保存在浏览器，英文文本随项目本地加载。原始课件、代码、用例数据和程序输出沿用原文。
+
+代码运行到 `input()` 时，「运行结果」区会出现输入框。输入内容后按 Enter 或点「发送」，程序继续执行。可以反复输入，也可点「停止」结束运行。批量输入可展开同一区域的「预填多行输入」，勾选使用后再运行。
+
 ## 界面截图
 
 ### 编程练习
@@ -59,7 +65,7 @@ python server.py
 - **374 道分周题目**。每周 28 道练习、6 道周测，其中 14 道标为核心题。部分补全题和独立编程题共用题意。
 - **9 道独立综合模拟题**。范围为第 1–9 周，第 10、11 周各有独立周测。
 - **33 道课后作业改编题**。在顶部「课后作业」查看第 2–11 周的可判题练习与自检。其中 Week 11 含 NBA 汇总与 IQR 清洗。
-- **本地课程文件**。下载杂项的各周文件夹及 Week 11 的八个散放文件通过本地服务访问。可用 `IS5312_ASSIGNMENT_DIR` 指定资料目录。GitHub 版本包含课程实现和可运行的小型示例数据。本地有原始文件时，网站优先使用原始数据。
+- **原题和老师答案**。各周作业原题、老师解答、反馈课件、Notebook 和数据保存在 `materials/assignments`，本地版和线上版都提供入口。作业页可直接查看老师 HTML 答案，反馈课件和附件可下载。本地下载杂项中的同名文件优先加载，也可用 `IS5312_ASSIGNMENT_DIR` 指定本地资料目录。
 - **图形输出**。Matplotlib 示例用 `savefig("chart.png")` 生成图形，点击运行后会在右侧显示。
 
 ## 项目结构与验证
@@ -72,3 +78,14 @@ python server.py
 | [sources/](sources/) | 第 1–7 周配套代码与讲义 |
 
 安装依赖后运行 `python verify_bank.py`，可检查 66 节课程的逐行讲解与实验，以及 416 道题的 1,152 组参考用例。服务监听本机回环地址，代码通过本机 Python 进程执行。
+
+## Vercel 部署
+
+线上版通过 Pyodide 在浏览器中运行 Python 和判题，首次执行时按需载入运行环境。构建同时打包课后作业、老师原答案和配套数据。浏览器按站点保存进度，本地版的备份可导入线上版。
+
+在已安装本地依赖并链接 Vercel 项目的目录中构建和发布。
+
+```bash
+python build_vercel.py
+vercel deploy --prebuilt --prod
+```

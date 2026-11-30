@@ -6,6 +6,7 @@ from math import isclose
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import base64
+import builtins
 import json
 import os
 import sys
@@ -14,9 +15,11 @@ import traceback
 os.environ.setdefault('MPLBACKEND', 'Agg')
 
 
-def execute(code, kind, args=(), files=None, artifacts=None):
+def execute(code, kind, args=(), files=None, artifacts=None, input_callback=None, stdin=None):
     output = StringIO()
+    diagnostics = StringIO()
     original_stdin = sys.stdin
+    original_input = builtins.input
     original_directory = Path.cwd()
     namespace = {'__name__': '__main__'}
     result = None
@@ -27,8 +30,17 @@ def execute(code, kind, args=(), files=None, artifacts=None):
             os.chdir(directory)
             for name, content in (files or {}).items():
                 Path(name).write_text(content, encoding='utf-8')
-            sys.stdin = StringIO(args[0] + '\n' if kind == 'script' and args else '')
-            with redirect_stdout(output), redirect_stderr(output):
+            text = stdin if stdin is not None else args[0] if kind == 'script' and args else ''
+            sys.stdin = StringIO(text + '\n' if text or (kind == 'script' and args and not input_callback) else '')
+            if input_callback:
+                def interactive_input(prompt=''):
+                    output.write(str(prompt))
+                    line = sys.stdin.readline()
+                    value = line.rstrip('\r\n') if line else input_callback(str(prompt), output.getvalue())
+                    output.write(value + '\n')
+                    return value
+                builtins.input = interactive_input
+            with redirect_stdout(output), redirect_stderr(diagnostics):
                 exec(compile(code, 'workbench.py', 'exec'), namespace)
                 if kind == 'function':
                     actual_args = deepcopy(args)
@@ -43,10 +55,11 @@ def execute(code, kind, args=(), files=None, artifacts=None):
             error = '\n'.join(locations + traceback.format_exception_only(type(exc), exc)).strip()
         finally:
             sys.stdin = original_stdin
+            builtins.input = original_input
             os.chdir(original_directory)
     if kind != 'function':
         result = output.getvalue().rstrip('\n')
-    return result, output.getvalue()[:10000], error, changed
+    return result, (output.getvalue() + diagnostics.getvalue())[:10000], error, changed
 
 
 def serialize(value):
@@ -87,12 +100,15 @@ def case_label(kind, args):
     return args[0] if args else '无标准输入'
 
 
-def run(payload):
+def run(payload, input_callback=None):
     results = []
     for case in payload['cases']:
         args = case['args']
         artifacts = {} if payload.get('include_chart') else None
-        value, output, error, changed = execute(payload['code'], payload['kind'], args, payload['files'], artifacts)
+        value, output, error, changed = execute(
+            payload['code'], payload['kind'], args, payload['files'], artifacts, input_callback,
+            payload.get('stdin') if input_callback else None,
+        )
         if changed and payload['preserve']:
             error = '函数修改了输入。请返回新对象，并保留传入对象的内容。'
         results.append({
@@ -108,5 +124,22 @@ def run(payload):
 
 
 if __name__ == '__main__':
-    request = json.load(sys.stdin)
-    print(json.dumps(run(request), ensure_ascii=False))
+    if '--interactive' in sys.argv:
+        transport = sys.stdin
+        request = json.loads(transport.readline())
+
+        def send(event):
+            sys.__stdout__.write(json.dumps(event, ensure_ascii=False) + '\n')
+            sys.__stdout__.flush()
+
+        def request_input(prompt, output):
+            send({'type': 'input', 'prompt': prompt, 'output': output})
+            line = transport.readline()
+            if not line:
+                raise EOFError('Input cancelled')
+            return json.loads(line)
+
+        send({'type': 'result', 'result': run(request, request_input)[0]})
+    else:
+        request = json.load(sys.stdin)
+        print(json.dumps(run(request), ensure_ascii=False))

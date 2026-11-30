@@ -6,6 +6,7 @@ from urllib.parse import quote
 from curriculum import WEEKS
 
 ROOT = Path(os.environ.get('IS5312_ASSIGNMENT_DIR', Path.home() / '分类/下载杂项')).expanduser()
+BUNDLED_ROOT = Path(__file__).parent / 'materials/assignments'
 MATERIALS = {}
 DOWNLOADS = {}
 
@@ -16,10 +17,14 @@ WEEK_11_FILES = (
 
 for week in range(1, len(WEEKS) + 1):
     folder = ROOT / f'week{week}'
-    paths = {path.name: path for path in folder.iterdir()} if folder.is_dir() else {}
+    bundled = BUNDLED_ROOT / str(week)
+    paths = {path.name: path for path in bundled.iterdir()} if bundled.is_dir() else {}
+    if folder.is_dir():
+        paths.update({path.name: path for path in folder.iterdir()})
     if week == 11:
         for name in WEEK_11_FILES:
-            paths.setdefault(name, ROOT / name)
+            if (ROOT / name).is_file() and not (folder / name).is_file():
+                paths[name] = ROOT / name
     materials = []
     for path in sorted(paths.values(), key=lambda item: item.name.casefold()):
         if path.name.startswith(('.', '~$')) or not path.is_file():

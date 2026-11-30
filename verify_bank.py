@@ -1,11 +1,16 @@
 """Verify every reference and that incomplete/debug starter code needs editing."""
 from bank import COURSE, LESSON_FILES, MOCK_EXAM, QUESTIONS
+from assignment_materials import DOWNLOADS
 from lesson_notes import NOTES
-from runner import run
+from runner import execute, run
+import builtins
 
 assert len(COURSE) == 11 and len(MOCK_EXAM) == 9 and len(QUESTIONS) == 416
 assert len(NOTES) == 66
 assert [len(week['assignments']) for week in COURSE] == [0, 2, 6, 2, 5, 1, 2, 4, 2, 4, 5]
+for week in COURSE[1:]:
+    assert any(file['label'] in {'参考解答', '作业反馈'} for file in week['assignment_files']), week['week']
+assert all(path.is_file() for path in DOWNLOADS.values())
 for week in COURSE:
     assert len(week['lessons']) == 6
     assert len(week['practice']) == 28 and len(week['exam']) == 6
@@ -60,4 +65,23 @@ gdp_lesson = COURSE[-1]['lessons'][-1]
 chart_run = run(dict(code=gdp_lesson['code'], kind='script', cases=[{'args': []}],
                      files=LESSON_FILES[gdp_lesson['id']], preserve=False, include_chart=True))[0]
 assert not chart_run['error'] and chart_run['chart'].startswith('iVBORw0KGgo')
+script_run = run(dict(
+    code='import sys\nprint("diagnostic", file=sys.stderr)\nprint("answer")',
+    kind='script', cases=[{'args': [], 'expected': 'answer'}], files={}, preserve=False,
+))[0]
+assert script_run['passed'] and 'diagnostic' in script_run['output']
+saved_input = builtins.input
+prompts = []
+answers = iter(['李同学', ''])
+def supply_input(prompt, transcript):
+    prompts.append((prompt, transcript))
+    return next(answers)
+_, transcript, error, _ = execute(
+    'name = input("Name: ")\nnote = input("Note: ")\nprint(name, repr(note))',
+    'script', args=[''], input_callback=supply_input,
+)
+assert not error and len(prompts) == 2
+assert prompts[1][1] == 'Name: 李同学\nNote: '
+assert "李同学 ''" in transcript
+assert builtins.input is saved_input
 print(f'{len(QUESTIONS)} 道题，{total} 组参考用例，检查通过。')

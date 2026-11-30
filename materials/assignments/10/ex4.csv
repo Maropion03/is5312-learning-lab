@@ -1,0 +1,11 @@
+a,b,c,d,Gender,Age
+1,2,3,4,Male,<10 years
+5,6,7,8,Female,10-20 years
+9,10,11,12,Male,>20 years
+20,30,23,12,Female,<10 years
+11,12,23,19,Male,<10 years
+100,109,140,250,Male,>20 years
+2,4,6,10,Female,10-20 years
+12,21,23,8,Female,<10 years
+2,5,9,45,Male,>20 years
+7,57,34,120,Male,10-20 years

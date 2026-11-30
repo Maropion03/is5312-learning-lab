@@ -1,5 +1,6 @@
 .DS_Store
 .venv/
+.vercel/
 __pycache__/
 *.py[cod]
 IS5312-progress.json
