@@ -10,10 +10,13 @@ BUNDLED_ROOT = Path(__file__).parent / 'materials/assignments'
 MATERIALS = {}
 DOWNLOADS = {}
 
-WEEK_11_FILES = (
+ROOT_FILES = {11: (
     'data.csv', 'GDP.csv', 'nba.csv', 'IS5312 week 11_Le.pptx', 'IS5312 week 11.pptx',
     'IS5312 week 11.ipynb', 'Week 11 Assignment solution.html', 'Week 11 Assignment.docx',
-)
+), 12: (
+    'IS5312 Week 12.pptx', 'IS5312 week12.ipynb', 'Week 12 Assignment.docx',
+    'Week 12 Assignment Solution.html', 'HR_Analytics.csv', 'housing.csv', 'movie.csv',
+)}
 
 for week in range(1, len(WEEKS) + 1):
     folder = ROOT / f'week{week}'
@@ -21,10 +24,9 @@ for week in range(1, len(WEEKS) + 1):
     paths = {path.name: path for path in bundled.iterdir()} if bundled.is_dir() else {}
     if folder.is_dir():
         paths.update({path.name: path for path in folder.iterdir()})
-    if week == 11:
-        for name in WEEK_11_FILES:
-            if (ROOT / name).is_file() and not (folder / name).is_file():
-                paths[name] = ROOT / name
+    for name in ROOT_FILES.get(week, ()):
+        if (ROOT / name).is_file() and not (folder / name).is_file():
+            paths[name] = ROOT / name
     materials = []
     for path in sorted(paths.values(), key=lambda item: item.name.casefold()):
         if path.name.startswith(('.', '~$')) or not path.is_file():
@@ -34,7 +36,7 @@ for week in range(1, len(WEEKS) + 1):
             '.docx': '作业原题', '.html': '参考解答', '.pptx': '作业反馈',
             '.ipynb': '练习 Notebook', '.csv': '数据文件', '.txt': '数据文件',
         }.get(suffix)
-        if week == 11 and path.name in WEEK_11_FILES:
+        if path.name in ROOT_FILES.get(week, ()):
             label = {'.pptx': '课程课件', '.ipynb': '课堂 Notebook'}.get(suffix, label)
         if not label:
             continue
@@ -42,6 +44,22 @@ for week in range(1, len(WEEKS) + 1):
         DOWNLOADS[key] = path
         materials.append(dict(name=path.name, label=label, url='/assignments/' + quote(key)))
     MATERIALS[week] = materials
+
+SAMPLE_FILES = []
+for name, label in (
+    ('IS5312_Final_Lab_Test_Sample_Questions.pdf', '样卷原题'),
+    ('CityAQIData.txt', '数据文件'),
+    ('Pokenom.csv', '数据文件'),
+):
+    candidates = [ROOT / name, BUNDLED_ROOT / 'lab-sample' / name]
+    if name.endswith('.pdf'):
+        candidates.extend(sorted(ROOT.glob('IS5312_Final_Lab_Test_Sample_Questions (*).pdf')))
+        candidates.extend(sorted((BUNDLED_ROOT / 'lab-sample').glob('IS5312_Final_Lab_Test_Sample_Questions (*).pdf')))
+    source = next((path for path in candidates if path.is_file()), None)
+    if source:
+        key = f'lab-sample/{source.name}'
+        DOWNLOADS[key] = source
+        SAMPLE_FILES.append(dict(name=source.name, label=label, url='/assignments/' + quote(key)))
 
 SELF_CHECK = {
     4: [{
@@ -53,3 +71,9 @@ SELF_CHECK = {
         'text': '在「GDP 多图对比」示例上练习用相同年份画 Asia、Korea、China 三条折线。保存为 chart.png 后运行，逐项核对曲线、图例、标题和坐标轴。',
     }],
 }
+
+if '12/movie.csv' not in DOWNLOADS:
+    SELF_CHECK[12] = [{
+        'title': '电影评分题数据',
+        'text': '原作业引用 movie.csv，当前网页练习提供小型示例数据。',
+    }]

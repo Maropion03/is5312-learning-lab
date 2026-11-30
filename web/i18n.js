@@ -23,6 +23,7 @@ const englishLabels = {
   '解题步骤': 'Steps',
   '参考答案': 'Solution',
   '作业原题': 'Assignment handout',
+  '样卷原题': 'Original sample paper',
   '参考解答': 'Reference solution',
   '作业反馈': 'Assignment feedback',
   '练习 Notebook': 'Practice notebook',

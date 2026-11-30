@@ -8,17 +8,20 @@ import subprocess
 import sys
 from urllib.parse import parse_qs, quote, unquote, urlsplit
 
-from assignment_materials import DOWNLOADS
 from interactive_run import InteractiveRun, RUNS
-from bank import COURSE, LESSON_FILES, MOCK_EXAM, QUESTIONS
+from assignment_materials import DOWNLOADS, SAMPLE_FILES
+from bank import COURSE, LAB_SAMPLE, LESSON_FILES, MOCK_EXAM, QUESTIONS
 from localization import localize, translate
+from teacher_solutions import teacher_hint
 
 ROOT = Path(__file__).resolve().parent
-ENGLISH_COURSE = localize({'weeks': COURSE, 'mock': MOCK_EXAM}, 'en')
+COURSE_PAYLOAD = {'weeks': COURSE, 'mock': MOCK_EXAM, 'lab_sample': LAB_SAMPLE, 'lab_sample_files': SAMPLE_FILES}
+ENGLISH_COURSE = localize(COURSE_PAYLOAD, 'en')
 
 
-def run_python(code, kind, cases, files, preserve=False, *, include_chart=False):
-    payload = dict(code=code, kind=kind, cases=cases, files=files, preserve=preserve, include_chart=include_chart)
+def run_python(code, kind, cases, files, preserve=False, *, include_chart=False, legacy_function=False):
+    payload = dict(code=code, kind=kind, cases=cases, files=files, preserve=preserve,
+                   include_chart=include_chart, legacy_function=legacy_function)
     try:
         result = subprocess.run(
             [sys.executable, '-I', str(ROOT / 'runner.py')],
@@ -82,7 +85,7 @@ class Handler(SimpleHTTPRequestHandler):
     def do_GET(self):
         path = urlsplit(self.path).path
         if path == '/api/course':
-            course = ENGLISH_COURSE if self.language() == 'en' else {'weeks': COURSE, 'mock': MOCK_EXAM}
+            course = ENGLISH_COURSE if self.language() == 'en' else COURSE_PAYLOAD
             return self.reply({**course, 'python': sys.version.split()[0]})
         if path.startswith('/assignments/'):
             source = DOWNLOADS.get(unquote(path.removeprefix('/assignments/')))
@@ -140,6 +143,10 @@ class Handler(SimpleHTTPRequestHandler):
             if not question or question['exam']:
                 return self.reply({'error': translate('周测和模拟交卷后查看解析。', lang)}, 403)
             level = request['level']
+            if question['mode'] == '课后作业' and level == 2:
+                return self.reply(teacher_hint(question['id'], lang))
+            if question['mode'] == '课后作业' and level == 3:
+                return self.reply({'text': question['solution']})
             approach, steps = question['hints']
             if lang == 'en':
                 approach, steps = translate(approach, lang), question['english_outline']
@@ -167,7 +174,10 @@ class Handler(SimpleHTTPRequestHandler):
             guess = request['answer'].replace('\r\n', '\n').rstrip('\n')
             results = [dict(passed=guess == cases[0]['expected'], input='预测输出', actual=guess, expected=cases[0]['label'], error='')]
         else:
-            results = run_python(request['code'], question['kind'], cases, question['all_files'], question['preserve'])
+            results = run_python(
+                request['code'], question['kind'], cases, question['all_files'], question['preserve'],
+                legacy_function=bool(request.get('legacy_function')),
+            )
         passed = sum(item['passed'] for item in results)
         failure = next(({'number': index, **item} for index, item in enumerate(results, 1) if not item['passed']), None)
         if question['exam'] and not request.get('review') and failure:

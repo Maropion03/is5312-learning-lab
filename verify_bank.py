@@ -1,19 +1,33 @@
 """Verify every reference and that incomplete/debug starter code needs editing."""
-from bank import COURSE, LESSON_FILES, MOCK_EXAM, QUESTIONS
-from assignment_materials import DOWNLOADS
+import ast
+from bank import COURSE, LAB_SAMPLE, LESSON_FILES, MOCK_EXAM, QUESTIONS
 from lesson_notes import NOTES
+from localization import localize
 from runner import execute, run
 import builtins
+from teacher_solutions import REFERENCES, teacher_hint
 
-assert len(COURSE) == 11 and len(MOCK_EXAM) == 9 and len(QUESTIONS) == 416
-assert len(NOTES) == 66
-assert [len(week['assignments']) for week in COURSE] == [0, 2, 6, 2, 5, 1, 2, 4, 2, 4, 5]
-for week in COURSE[1:]:
-    assert any(file['label'] in {'参考解答', '作业反馈'} for file in week['assignment_files']), week['week']
-assert all(path.is_file() for path in DOWNLOADS.values())
+assert len(COURSE) == 12 and len(MOCK_EXAM) == 9 and len(QUESTIONS) == 468
+assert len(LAB_SAMPLE) == 20 and all(q['exam'] == 'lab-sample' for q in LAB_SAMPLE)
+assert len(NOTES) == 72
+assignments = {identifier: question for identifier, question in QUESTIONS.items() if question['mode'] == '课后作业'}
+assert set(assignments) == set(REFERENCES)
+for identifier, question in assignments.items():
+    assert question['teacher_reference'] == REFERENCES[identifier]
+    original_code = [section['text'] for section in REFERENCES[identifier]['sections']]
+    assert [section['text'] for section in teacher_hint(identifier, 'en')['sections']] == original_code
+discount_original = REFERENCES['w3-assignment-ex1']['sections'][0]['text']
+assert 'original_price=float(input(' in discount_original
+assert "if discount_code=='yes':" in discount_original
+assert '    if discounted_price<5:' in discount_original
+assert 'print(f"Discounted price is' in discount_original
+assert 'def solve' not in discount_original
+assert QUESTIONS['w3-assignment-ex1']['kind'] == 'script'
+assert QUESTIONS['w3-assignment-ex1']['solution'] == discount_original
+assert [len(week['assignments']) for week in COURSE] == [0, 2, 6, 2, 5, 1, 2, 4, 2, 4, 5, 2]
 for week in COURSE:
     assert len(week['lessons']) == 6
-    assert len(week['practice']) == 28 and len(week['exam']) == 6
+    assert len(week['practice']) == (24 if week['week'] == 12 else 28) and len(week['exam']) == 6
     assert sum(question['core'] for question in week['practice'] + week['exam']) == 14
     for lesson in week['lessons']:
         source = lesson['code'].splitlines()
@@ -28,6 +42,11 @@ for week in COURSE:
 
 total = 0
 for question in QUESTIONS.values():
+    if question['week'] <= 4:
+        assert question['kind'] != 'function', question['id']
+        for field in ('starter', 'solution'):
+            assert not any(isinstance(node, (ast.FunctionDef, ast.Return))
+                           for node in ast.walk(ast.parse(question[field]))), question['id']
     spec = dict(
         code=question['solution'], kind=question['kind'], cases=question['cases'],
         files=question['all_files'], preserve=question['preserve'],
@@ -50,6 +69,9 @@ known_values = {
     'w2-assignment-q2': '[387880.28, 0.4]',
     'w8-assignment-q2': '[10, 1512, 693, 8]',
     'w10-assignment-q1': '[[0, 0, 0, 0, 1], [0, 0, 1, 0, 0], [0, 0, 0, 1, 0], [0, 0, 1, 0, 0], [0, 1, 0, 0, 0], [1, 0, 0, 0, 0]]',
+    'w12-assignment-q2': '65',
+    'lab-sample-q2.1': '[5, 10]',
+    'lab-sample-q4.7': "['Pikacu', 'Droganite', 'Lucoria', 'None', 'Pikacu']",
 }
 for question, expected in known_values.items():
     assert QUESTIONS[question]['cases'][0]['label'] == expected
@@ -59,9 +81,12 @@ assert [(sample['stdin'], sample['expected']) for sample in first_practice['samp
     ('Ada\n7', 'Ada | 7'), ('李同学\n0', '李同学 | 0'),
 ]
 assert len(first_practice['cases']) == 3
-assert QUESTIONS['w11-assignment-q1a']['cases'][1]['expected'] == {'dict': [['Aces', 750.0], ['Bears', 300.0]]}
-assert QUESTIONS['w11-assignment-q2a']['cases'][1]['expected'] == [2, 1, 1]
-gdp_lesson = COURSE[-1]['lessons'][-1]
+assert QUESTIONS['w11-assignment-q1a']['cases'][1]['label'] == "{'Aces': 750.0, 'Bears': 300.0}"
+assert QUESTIONS['w11-assignment-q2a']['cases'][1]['label'] == '[2, 1, 1]'
+assert QUESTIONS['lab-sample-q3.2']['cases'][1]['label'] == "['North']"
+assert QUESTIONS['lab-sample-q4.9']['cases'][1]['label'] == '[24]'
+assert localize(LAB_SAMPLE, 'en')[0]['title'] == 'Q1.1 · NewsArticle and publication decision'
+gdp_lesson = COURSE[10]['lessons'][-1]
 chart_run = run(dict(code=gdp_lesson['code'], kind='script', cases=[{'args': []}],
                      files=LESSON_FILES[gdp_lesson['id']], preserve=False, include_chart=True))[0]
 assert not chart_run['error'] and chart_run['chart'].startswith('iVBORw0KGgo')
@@ -84,4 +109,11 @@ assert not error and len(prompts) == 2
 assert prompts[1][1] == 'Name: 李同学\nNote: '
 assert "李同学 ''" in transcript
 assert builtins.input is saved_input
+days = QUESTIONS['w1-3-write']
+payload = dict(kind='program', cases=days['cases'], files={}, preserve=False)
+assert not all(item['passed'] for item in run({**payload, 'code': 'print([2, 2])'}))
+assert all(item['passed'] for item in run({**payload, 'code': 'print([days // 7, days % 7])'}))
+assert all(item['passed'] for item in run({**payload, 'code': 'def solve(days):\n    return [days // 7, days % 7]', 'legacy_function': True}))
+assert QUESTIONS['w2-3-write']['kind'] == 'program'
+assert not run(dict(code='print(name + " " + str(amount))', kind='program', cases=QUESTIONS['w2-3-write']['cases'], files={}, preserve=False))[0]['passed']
 print(f'{len(QUESTIONS)} 道题，{total} 组参考用例，检查通过。')

@@ -2,10 +2,10 @@
 
 ![Python 3.10+](https://img.shields.io/static/v1?label=Python&message=3.10%2B&color=3776AB&logo=python&logoColor=white)
 ![本地运行](https://img.shields.io/static/v1?label=%E8%BF%90%E8%A1%8C&message=%E6%9C%AC%E5%9C%B0&color=b45309)
-![66 节课程](https://img.shields.io/static/v1?label=%E8%AF%BE%E7%A8%8B&message=66%20%E8%8A%82&color=c2410c)
-![416 道题](https://img.shields.io/static/v1?label=%E9%A2%98%E5%BA%93&message=416%20%E9%81%93&color=9a3412)
+![72 节课程](https://img.shields.io/static/v1?label=%E8%AF%BE%E7%A8%8B&message=72%20%E8%8A%82&color=c2410c)
+![468 道题](https://img.shields.io/static/v1?label=%E9%A2%98%E5%BA%93&message=468%20%E9%81%93&color=9a3412)
 
-面向 **IS5312 Analytical Programming with Python** 的 Web 学习工具，提供本地版和浏览器版。从第一个 Python 程序开始，用可运行示例、逐行讲解和自动判题练到面向对象、NumPy、Pandas 和 Matplotlib。
+面向 **IS5312 Analytical Programming with Python** 的本地 Web 学习工具。从第一个 Python 程序开始，用可运行示例、逐行讲解和自动判题练到面向对象、NumPy、Pandas、Matplotlib 和 scikit-learn。
 
 [打开 Vercel 在线版](https://is5312-learning-lab.vercel.app/)
 
@@ -13,14 +13,14 @@
 
 ## 快速开始
 
-需要 Python 3.10 或更新版本，以及 NumPy、Pandas 和 Matplotlib。本项目在 macOS、Python 3.14.6、NumPy 2.5.4、Pandas 3.1.1 和 Matplotlib 3.11.2 上通过验证。
+需要 Python 3.10 或更新版本，以及 NumPy、Pandas、Matplotlib 和 scikit-learn。本项目在 macOS 上使用 Python 3.14.6、NumPy 2.5.4、Pandas 3.1.1、Matplotlib 3.11.2 和 scikit-learn 1.9.1 完成验证。
 
 ```bash
 git clone https://github.com/Maropion03/is5312-learning-lab.git
 cd is5312-learning-lab
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install numpy pandas matplotlib
+python -m pip install numpy pandas matplotlib scikit-learn
 python server.py
 ```
 
@@ -39,7 +39,14 @@ python server.py
 
 顶部的 English / 中文按钮可切换课程讲解、题面、提示与判题界面。语言偏好保存在浏览器，英文文本随项目本地加载。原始课件、代码、用例数据和程序输出沿用原文。
 
-代码运行到 `input()` 时，「运行结果」区会出现输入框。输入内容后按 Enter 或点「发送」，程序继续执行。可以反复输入，也可点「停止」结束运行。批量输入可展开同一区域的「预填多行输入」，勾选使用后再运行。
+运行到 `input()` 时，结果区会显示输入框。输入后按 Enter 或点「发送」继续，点「停止」可结束运行。
+
+Vercel 版本使用浏览器 Python 运行课程和判题。执行下面的命令从当前题库生成静态站点，输出到 `.vercel/output`，并包含 Pyodide 及 NumPy、Pandas、Matplotlib、scikit-learn 依赖。首次构建需要联网下载运行环境。
+
+```bash
+.venv/bin/python build_vercel.py
+vercel deploy --prebuilt --prod
+```
 
 ## 界面截图
 
@@ -60,12 +67,17 @@ python server.py
 | 7–9 | 高阶函数、面向对象、NumPy |
 | 10 | Pandas 的 Series 与 DataFrame、表格读取、缺失值与去重、值映射、排序和分组统计 |
 | 11 | Matplotlib 折线、类别图、直方图、DataFrame 散点图和 GDP 子图 |
+| 12 | scikit-learn 预处理、决策树、逻辑回归、分类评估与线性回归 |
 
-- **66 节课程**。第 1–7 周可查阅配套代码与详细讲义，第 8–11 周的可运行示例按课程课件主题编写。
-- **374 道分周题目**。每周 28 道练习、6 道周测，其中 14 道标为核心题。部分补全题和独立编程题共用题意。
-- **9 道独立综合模拟题**。范围为第 1–9 周，第 10、11 周各有独立周测。
-- **33 道课后作业改编题**。在顶部「课后作业」查看第 2–11 周的可判题练习与自检。其中 Week 11 含 NBA 汇总与 IQR 清洗。
-- **原题和老师答案**。各周作业原题、老师解答、反馈课件、Notebook 和数据保存在 `materials/assignments`，本地版和线上版都提供入口。作业页可直接查看老师 HTML 答案，反馈课件和附件可下载。本地下载杂项中的同名文件优先加载，也可用 `IS5312_ASSIGNMENT_DIR` 指定本地资料目录。
+- **72 节课程**。第 1–7 周可查阅配套代码与详细讲义，第 8–12 周的可运行示例按课程课件主题编写。
+- **404 道分周题目**。第 1–11 周各 28 道练习，第 12 周有 24 道练习，每周另有 6 道周测。部分补全题和独立编程题共用题意。
+- **9 道独立综合模拟题**。范围为第 1–9 周，第 10–12 周各有独立周测。
+- **35 道课后作业改编题**。在顶部「课后作业」查看第 2–12 周的可判题练习与自检。其中 Week 11 含 NBA 汇总与 IQR 清洗。
+- **按知识点作答**。基础运算、字符串、分支、循环、表格和建模题使用脚本与 `print()`。题目中的变量会在运行前赋值，输入题从「标准输入」读取。函数与递归题按函数方式作答。
+- **老师原解与网页判题版**。作业的答案区域优先提供从原 HTML 提取的代码或反馈 PPT 截图，并注明来源。部分反馈仅有片段或提示，页面会显示资料缺口。折扣等交互作业可直接按老师的输入、分支和打印写法作答。
+- **旧草稿**。题目改成脚本后，旧函数草稿可从该题的「查看旧草稿」读取。旧测验提交也可继续回看。
+- **期末上机样卷**。从「上机测试」打开，按 PDF 的 4 大题改编成 20 道网页小题。网站显示通过数，PDF 列有原始分值与输出要求。AQI 与 Pokenom 原数据可随 PDF 下载。
+- **课程文件**。已收录的原始资料保存在 `materials/assignments`，本地版和 Vercel 构建均使用这些文件。下载杂项中的同名文件会优先加载，也可用 `IS5312_ASSIGNMENT_DIR` 指定资料目录。Week 12 电影作业缺少 `movie.csv` 时会使用示例数据。
 - **图形输出**。Matplotlib 示例用 `savefig("chart.png")` 生成图形，点击运行后会在右侧显示。
 
 ## 项目结构与验证
@@ -73,19 +85,8 @@ python server.py
 | 路径 | 内容 |
 | --- | --- |
 | [web/](web/) | 学习页面、编辑器、翻页和进度管理 |
-| [server.py](server.py)、[runner.py](runner.py) | 本地服务和 Python 执行判题，支持标准输入、样例文件、NumPy、Pandas 和 Matplotlib |
+| [server.py](server.py)、[runner.py](runner.py) | 本地服务和 Python 执行判题，支持标准输入、样例文件、NumPy、Pandas、Matplotlib 和 scikit-learn |
 | [lesson_notes.py](lesson_notes.py)、[bank.py](bank.py) | 逐行讲解、动手实验、题库编排 |
 | [sources/](sources/) | 第 1–7 周配套代码与讲义 |
 
-安装依赖后运行 `python verify_bank.py`，可检查 66 节课程的逐行讲解与实验，以及 416 道题的 1,152 组参考用例。服务监听本机回环地址，代码通过本机 Python 进程执行。
-
-## Vercel 部署
-
-线上版通过 Pyodide 在浏览器中运行 Python 和判题，首次执行时按需载入运行环境。构建同时打包课后作业、老师原答案和配套数据。浏览器按站点保存进度，本地版的备份可导入线上版。
-
-在已安装本地依赖并链接 Vercel 项目的目录中构建和发布。
-
-```bash
-python build_vercel.py
-vercel deploy --prebuilt --prod
-```
+安装依赖后运行 `python verify_bank.py`，可检查 72 节课程的逐行讲解与实验，以及 468 道题的 1,256 组参考用例。服务监听本机回环地址，代码通过本机 Python 进程执行。

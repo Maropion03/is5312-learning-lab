@@ -36,7 +36,7 @@ def write_runtime(target):
             for dependency in packages[name]['depends']:
                 include(dependency)
 
-    for package in ('numpy', 'pandas', 'matplotlib'):
+    for package in ('numpy', 'pandas', 'matplotlib', 'scikit-learn'):
         include(package)
     filenames = [*CORE_FILES, *(packages[name]['file_name'] for name in sorted(required))]
     target.mkdir()
@@ -64,9 +64,10 @@ def write_json(path, value):
 
 
 def write_course(static, python_version):
-    from assignment_materials import DOWNLOADS
-    from bank import COURSE, LESSON_FILES, MOCK_EXAM, QUESTIONS
+    from assignment_materials import DOWNLOADS, SAMPLE_FILES
+    from bank import COURSE, LAB_SAMPLE, LESSON_FILES, MOCK_EXAM, QUESTIONS
     from localization import translate, localize
+    from teacher_solutions import teacher_hint
 
     for key, source in DOWNLOADS.items():
         target = static / 'assignments' / key
@@ -76,7 +77,10 @@ def write_course(static, python_version):
     directory = static / 'course'
     directory.mkdir()
     for language in ('zh', 'en'):
-        course = {'weeks': COURSE, 'mock': MOCK_EXAM, 'python': python_version, 'runtime': 'browser'}
+        course = {
+            'weeks': COURSE, 'mock': MOCK_EXAM, 'lab_sample': LAB_SAMPLE, 'lab_sample_files': SAMPLE_FILES,
+            'python': python_version, 'runtime': 'browser',
+        }
         write_json(directory / f'{language}.json', localize(course, language))
     grading = {}
     for identifier, question in QUESTIONS.items():
@@ -87,6 +91,9 @@ def write_course(static, python_version):
         grading[identifier]['english_hints'] = [
             translate(question['hints'][0], 'en'), question['english_outline'],
         ]
+        if 'teacher_reference' in question:
+            grading[identifier]['teacher_reference'] = question['teacher_reference']
+            grading[identifier]['english_teacher_reference'] = teacher_hint(identifier, 'en')
     write_json(directory / 'practice.json', {'questions': grading, 'lesson_files': LESSON_FILES})
 
 

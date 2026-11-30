@@ -6,30 +6,44 @@ from assignment_materials import MATERIALS, SELF_CHECK
 from curriculum import EXTRAS, MOCK, PPT_SOURCES, TOPICS, WEEKS
 from lesson_notes import NOTES
 from runner import case_label, execute, serialize
+from teacher_solutions import REFERENCES
+from program_text import program_prompt
 import weeks_1_3
 import weeks_4_6
 import weeks_7_9
 import week_10
 import week_11
+import week_12
+from lab_sample import EXERCISES as SAMPLE_EXERCISES
 
 QUESTIONS = {}
 COURSE = []
 LESSON_FILES = {
     'w11-5': {'data.csv': week_11.DATA_FILES['data.csv']},
     'w11-6': {'GDP.csv': week_11.GDP_FILES['GDP.csv']},
+    **week_12.LESSON_FILES,
 }
+
+def program_variables(parameters, args):
+    variables = {}
+    for index, parameter in enumerate(parameters.split(',')):
+        name, _, default = parameter.strip().partition('=')
+        variables[name.strip()] = args[index] if index < len(args) else ast.literal_eval(default)
+    return variables
 
 
 def prepare(spec):
     cases = []
     for args in spec['cases']:
-        value, _, error, _ = execute(spec['code'], spec['kind'], args, spec['files'])
+        variables = program_variables(spec['parameters'], args) if spec['kind'] == 'program' else None
+        value, _, error, _ = execute(spec['code'], spec['kind'], args, spec['files'], variables=variables)
         if error:
-            raise ValueError(f"{spec['prompt']}: {case_label(spec['kind'], args)}\n{error}")
+            raise ValueError(f"{spec['prompt']}: {case_label(spec['kind'], args, variables)}\n{error}")
         cases.append({
             'args': args,
             'expected': serialize(value),
             'label': repr(value) if spec['kind'] == 'function' else value,
+            **({'variables': variables, 'literal_output': spec['literal_output']} if variables is not None else {}),
         })
     return cases
 
@@ -93,7 +107,7 @@ def build_question(identifier, week, topic, title, mode, spec, *, core=False, ex
     preserve = any(word in spec['prompt'] for word in ('不修改输入', '保持原列表', '保持旧列表'))
     samples = [
         {
-            'input': case_label(kind, case['args']),
+            'input': case_label(kind, case['args'], case.get('variables')),
             'expected': case['label'],
             'stdin': case['args'][0] if kind == 'script' and case['args'] else None,
         }
@@ -101,17 +115,26 @@ def build_question(identifier, week, topic, title, mode, spec, *, core=False, ex
     ] if mode != '预测输出' else []
     question = {
         'id': identifier, 'week': week, 'topic': topic, 'title': title, 'mode': mode,
-        'prompt': spec['prompt'], 'kind': kind, 'core': core, 'exam': exam, 'starter': starter,
+        'prompt': program_prompt(spec['prompt']) if kind == 'program' else spec['prompt'],
+        'kind': kind, 'core': core, 'exam': exam, 'starter': starter,
         'input': cases[0]['args'][0] if kind == 'script' and cases[0]['args'] else '',
         'sample': samples[0] if samples else None, 'samples': samples,
         'signature': code.split('\n')[0] if kind == 'function' else '',
         'files': {key: value for key, value in spec['files'].items() if key in cases[0]['args']},
     }
+    if kind == 'program':
+        question['variables'] = cases[0]['variables']
+        question['answer_format'] = 'program-v1'
+    elif spec.get('answer_format'):
+        question['answer_format'] = spec['answer_format']
+    if identifier in REFERENCES:
+        question['teacher_reference_kind'] = REFERENCES[identifier]['kind']
     QUESTIONS[identifier] = {
         **question, 'cases': cases, 'all_files': spec['files'], 'preserve': preserve,
         'hints': [guide or '先列出输入、目标输出和一个容易漏掉的边界。', outline(spec)],
         'english_outline': outline(spec, 'en'),
         'solution': code,
+        **({'teacher_reference': REFERENCES[identifier]} if identifier in REFERENCES else {}),
     }
     return question
 
@@ -157,3 +180,12 @@ MOCK_EXAM = [
     build_question(f'mock-{week}', week, '', title, '独立编写', spec, exam='mock')
     for week, title, spec in MOCK
 ]
+
+SAMPLE_TOPICS = {'Q1': 'w8-1', 'Q2': 'w9-4', 'Q3': 'w9-2', 'Q4': 'w10-2'}
+LAB_SAMPLE = []
+for number, title, spec in SAMPLE_EXERCISES:
+    group, _, _ = number.partition('.')
+    topic = SAMPLE_TOPICS[group]
+    identifier = f'lab-sample-{number.lower().replace("–", "-")}'
+    LAB_SAMPLE.append(build_question(identifier, int(topic[1:].split('-')[0]), topic, title,
+                                     '独立编写', spec, exam='lab-sample', guide=title))

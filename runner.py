@@ -1,5 +1,6 @@
 """Execute Python snippets in a separate interpreter, with per-case input and files."""
 from contextlib import redirect_stdout, redirect_stderr
+import ast
 from copy import deepcopy
 from io import StringIO
 from math import isclose
@@ -15,13 +16,15 @@ import traceback
 os.environ.setdefault('MPLBACKEND', 'Agg')
 
 
-def execute(code, kind, args=(), files=None, artifacts=None, input_callback=None, stdin=None):
+def execute(code, kind, args=(), files=None, artifacts=None, variables=None, input_callback=None, stdin=None):
     output = StringIO()
     diagnostics = StringIO()
     original_stdin = sys.stdin
     original_input = builtins.input
     original_directory = Path.cwd()
     namespace = {'__name__': '__main__'}
+    actual_variables = deepcopy(variables or {})
+    namespace.update(actual_variables)
     result = None
     changed = False
     error = ''
@@ -46,6 +49,8 @@ def execute(code, kind, args=(), files=None, artifacts=None, input_callback=None
                     actual_args = deepcopy(args)
                     result = namespace['solve'](*actual_args)
                     changed = actual_args != args
+                elif kind == 'program':
+                    changed = actual_variables != variables
             chart = Path('chart.png')
             if artifacts is not None and chart.is_file():
                 artifacts['chart'] = base64.b64encode(chart.read_bytes()).decode('ascii')
@@ -94,10 +99,22 @@ def equal(actual, expected):
     return actual == expected
 
 
-def case_label(kind, args):
+def case_label(kind, args, variables=None):
+    if kind == 'program':
+        return '\n'.join(f'{name} = {value!r}' for name, value in variables.items())
     if kind == 'function':
         return 'solve(' + ', '.join(repr(value) for value in args) + ')'
     return args[0] if args else '无标准输入'
+
+def output_matches(actual, case):
+    if not case.get('literal_output'):
+        return equal(serialize(actual), case.get('expected'))
+    try:
+        actual = serialize(ast.literal_eval(actual))
+        expected = serialize(ast.literal_eval(case['expected']))
+    except (ValueError, SyntaxError):
+        return False
+    return equal(actual, expected)
 
 
 def run(payload, input_callback=None):
@@ -105,19 +122,25 @@ def run(payload, input_callback=None):
     for case in payload['cases']:
         args = case['args']
         artifacts = {} if payload.get('include_chart') else None
+        kind = payload['kind']
+        variables = case.get('variables')
+        legacy = kind == 'program' and payload.get('legacy_function')
         value, output, error, changed = execute(
-            payload['code'], payload['kind'], args, payload['files'], artifacts, input_callback,
-            payload.get('stdin') if input_callback else None,
+            payload['code'], 'function' if legacy else kind, args, payload['files'], artifacts, variables, input_callback=input_callback,
+            stdin=payload.get('stdin') if input_callback else None,
         )
+        if legacy:
+            value = str(value)
         if changed and payload['preserve']:
-            error = '函数修改了输入。请返回新对象，并保留传入对象的内容。'
+            error = ('程序修改了题目要求保留的原始数据。' if kind == 'program'
+                     else '函数修改了输入。请返回新对象，并保留传入对象的内容。')
         results.append({
-            'input': case_label(payload['kind'], args),
+            'input': case_label(kind, args, variables),
             'output': output,
             'actual': repr(value)[:2000] if payload['kind'] == 'function' else str(value)[:2000],
             'expected': case.get('label', ''),
             'error': error,
-            'passed': not error and equal(serialize(value), case.get('expected')),
+            'passed': not error and output_matches(value, case),
             **(artifacts or {}),
         })
     return results
